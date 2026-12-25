@@ -34,6 +34,26 @@ def dec(p):
     return np.frombuffer(r, np.float32).copy()
 
 
+def declick(v):
+    """ปิดเสียงแกร๊กสั้น ๆ (เบามาก โดดเดี่ยวในช่วงเงียบ) ให้เงียบสนิท ไม่แตะคำพูด"""
+    h = SR // 100
+    e = np.array([np.sqrt((v[k:k + h] ** 2).mean()) for k in range(0, len(v), h)])
+    on = np.flatnonzero(e > .004)
+    isl = [[on[0], on[0] + 1]]
+    for k in on[1:]:
+        if k - isl[-1][1] < 7:
+            isl[-1][1] = k + 1
+        else:
+            isl.append([k, k + 1])
+    for q in range(1, len(isl)):
+        a, b = isl[q]
+        u = a - isl[q - 1][1]
+        w = (isl[q + 1][0] if q + 1 < len(isl) else len(e)) - b
+        if b - a < 22 and u >= 10 and w >= 14 and e[a:b].max() < .035:
+            v[(a - 6) * h:(b + 6) * h] = 0
+            print("ปิดเสียงแกร๊ก %.2f วิ" % (a / 100))
+
+
 def main():
     T = [(n, s) for n, ls in SCENES for s in ls]
     out, marks, i, pos = [np.zeros(int(.3 * SR), np.float32)], [], 0, .3
@@ -96,6 +116,9 @@ def main():
         pos += len(y) / SR
     v = np.concatenate(out + [np.zeros(3 * SR, np.float32)])
     v *= .9 / np.abs(v).max()
+    declick(v)
+    for a, b in ((156.34, 156.55), (222.05, 222.36)):    # เสียงหายใจ/ลิ้นค้าง
+        v[int(a * SR):int(b * SR)] = 0
     assert len(marks) == len(T) == 98
     dur, L = len(v) / SR, []
     for n, (s, x) in enumerate(T):
@@ -106,7 +129,8 @@ def main():
             sc.append({"name": z["scene"], "start": round(max(0, z["start"] - .2), 3) if sc else 0.0})
     for q, s in enumerate(sc):
         s["end"] = sc[q + 1]["start"] if q + 1 < len(sc) else round(dur, 3)
-    sf.write(f"{B}/narration.wav", v, SR, subtype="PCM_16")
+    sf.write(f"{B}/_n.wav", v, SR, subtype="PCM_16")
+    os.replace(f"{B}/_n.wav", f"{B}/narration.wav")
     json.dump(dict(duration=round(dur, 3), lines=L, scenes=sc), open(f"{B}/timeline.json", "w"), ensure_ascii=False)
     print("ยาว", round(dur, 1), "วิ")
 
