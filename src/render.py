@@ -280,6 +280,7 @@ def main():
     ap.add_argument("--still", type=float, nargs="*")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--out", default=os.path.join(ROOT, "output", "clip.mp4"))
+    ap.add_argument("--end", type=float, help="เรนเดอร์ถึงวินาทีนี้ (ตัวอย่างสั้น)")
     ap.add_argument("--remux", help="ใช้ภาพจาก mp4 เดิม แค่ทำเสียงใหม่ (เช่น เปลี่ยนเสียงบรรยากาศ)")
     args = ap.parse_args()
     TL = load_timeline()
@@ -293,7 +294,7 @@ def main():
             img = render_frame(int(round(s * FPS)))
             Image.fromarray(img[..., [2, 1, 0]].copy()).save(os.path.join(BUILD, f"still_{s:05.2f}.png"))
         return
-    n_frames = int(TL["duration"] * FPS)
+    n_frames = int(min(TL["duration"], args.end or 1e9) * FPS)
     n = args.workers * 3
     bounds = [n_frames * i // n for i in range(n + 1)]
     jobs = [(bounds[i], bounds[i + 1], os.path.join(BUILD, f"chunk_{i:03d}.mp4")) for i in range(n)]

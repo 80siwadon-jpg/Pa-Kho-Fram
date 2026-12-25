@@ -116,13 +116,13 @@ def speak(text, models, voice_name, key, cache):
             if "content" in cand:
                 pcm = base64.b64decode(cand["content"]["parts"][0]["inlineData"]["data"])
                 dur, exp = len(pcm) / 2 / SR_IN, expected_seconds(text)
-                if dur > exp * 2.2 + 8 and attempt == 0:
+                if dur > exp * 2.6 + 8 and attempt == 0:
                     # โมเดลพูดเกินบท (ด้นเนื้อหาเอง/อ่านซ้ำ) -> ขอใหม่ครั้งเดียวด้วยคำสั่งให้อ่านตามบทคำต่อคำ
                     print(f"  {model} ให้เสียงยาวผิดปกติ {dur:.0f}s (ควรราว {exp:.0f}s) ขอใหม่แบบอ่านตามบทเท่านั้น")
                     body["contents"][0]["parts"][0]["text"] = PROMPT.replace("#### TRANSCRIPT", STRICT + "#### TRANSCRIPT").format(text=text)
                     pcm = None
                     continue
-                if dur > exp * 2.2 + 8:
+                if dur > exp * 2.6 + 8:
                     print(f"  คำเตือน: เสียงยังยาวผิดปกติ {dur:.0f}s (ควรราว {exp:.0f}s) ตรวจด้วย check_sync")
                 break
             print(f"  {model} ไม่ส่งเสียงกลับ ({cand.get('finishReason')}) ลองใหม่")
