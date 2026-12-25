@@ -696,3 +696,125 @@ _fp._people.POSES.update({
 def phone_card(g, x, y, sc, kind, k=1.0, t=0.0):
     """จอมือถือลอยข้างตัวละคร (มุมมองบุคคลที่ 3 แบบคลิปต้นแบบ) — ไม่มีมือ"""
     _fp.phone(g, x, y, sc, 0, phone_ui(kind, k, t), False)
+
+
+# ================================================================ มุมกล้องภาพยนตร์ (OTS / high / low / top-down)
+def back_view(g, look, t=0.0, dark=0.72):
+    """ด้านหลังศีรษะ+ไหล่ (พิกัดหัวแบบ torso) สำหรับช็อตข้ามไหล่ — คมชัด โทนเงา"""
+    c = g.c
+    col = _darker(look.suit, dark)
+    br = 0.5 * math.sin(t * 2 * math.pi / 4.2)
+    with g.at(0, br):
+        _smooth_path(c, [(-50, 92), (50, 92), (104, 104), (132, 132), (140, 190), (142, 380), (-142, 380), (-140, 190), (-132, 132), (-104, 104)])
+        _fill_grad(c, col, 0.85)
+        if getattr(look, "gvest", False):
+            fill_rect(c, -138, 250, 276, 22, _darker(REFL, dark + 0.1))
+        _stroke(c, [(-46, 98), (0, 108), (46, 98)], 4, _darker(col, 0.7), 0.9)
+    _rr(c, -28, 50, 56, 56, 14)   # ท้ายทอย/คอสั้น
+    _shade(c, _darker(look.skin, dark), 2, 0.3)
+    w = look.w * getattr(look, "headsc", 1.0)
+    for sx in (-1, 1):
+        g.blob(sx * w * 1.1, 4, 13, 22, _darker(look.skin, dark), 2, 3)
+    c.save()
+    c.translate(0, -8)
+    c.scale(w * 1.12, 84)
+    c.arc(0, 0, 1, 0, 2 * math.pi)
+    c.restore()
+    _shade(c, _darker(look.skin, dark), 3, 0.2)
+    if look.hair == "bald":
+        return
+    hair = look.hair_col
+    c.save()
+    c.translate(0, -8)
+    c.scale(w * 1.14, 86)
+    c.arc(0, 0, 1, 0, 2 * math.pi)
+    c.restore()
+    c.save()
+    c.clip()
+    low = 46 if look.hair in ("crew", "buzz", "part", "short") else 140
+    _smooth_path(c, [(-200, -200), (200, -200), (200, low - 20), (60, low), (-60, low), (-200, low - 20)])
+    c.set_source_rgba(*hair)
+    c.fill()
+    c.restore()
+    if look.hair == "long":
+        _rr(c, -w * 1.12, -10, w * 2.24, 180, 30)
+        _shade(c, hair, 2, 0.1)
+    if look.hair == "bun":
+        g.circle(0, -96, w * 0.42, hair, 2)
+
+
+def ots_back(g, look, x, y, sc, t=0.0):
+    """ช็อตข้ามไหล่: หลังตัวละครโฟร์กราวด์ (x,y = กลางหัว)"""
+    with g.at(x, y, sc):
+        back_view(g, look, t)
+
+
+def low_person(g, x, y, look, sc, stretch=1.14, **kw):
+    """มุมต่ำ (low angle): ตัวละครดูสูงใหญ่ — ยืดแนวตั้งจากปลายเท้า"""
+    with g.at(x, y, 1.0, sx=1.0, sy=stretch):
+        P(g, 0, 0, look, sc, **kw)
+
+
+def top_person(g, x, y, sc, look, rot=0, phone_glow=0.0):
+    """มุมบนลงล่าง (bird's-eye): เห็นหัว+ไหล่จากด้านบน"""
+    c = g.c
+    with g.at(x, y, sc, rot):
+        g.blob(0, 0, 150, 62, _darker(look.suit, 0.9), 3, 4)
+        for sx in (-1, 1):
+            _stroke(c, [(sx * 120, 10), (sx * 130, 70), (sx * 60, 110)], 34, _darker(look.suit, 0.85), 1.0)
+            g.circle(sx * 50, 115, 18, look.skin, 2)
+        g.circle(0, -6, 62, look.hair_col, 3)
+        g.blob(0, 52, 26, 10, look.skin, 0, 2)
+        if phone_glow > 0:
+            _rr(c, -26, 100, 52, 40, 6)
+            c.set_source_rgba(0.75, 0.9, 1.0, 1)
+            c.fill()
+            glow(g, 0, 120, 160, (0.6, 0.85, 1.0, 1), 0.35 * phone_glow)
+
+
+def top_bike(g, x, y, sc, rot=0):
+    """มอเตอร์ไซค์มองจากด้านบน + กล่องส่งอาหาร"""
+    c = g.c
+    with g.at(x, y, sc, rot):
+        _rr(c, -40, -260, 80, 520, 40)
+        _shade(c, hexc("#c9ccd2"), 3, 0.2)
+        _stroke(c, [(-150, -200), (150, -200)], 16, hexc("#2a2a2e"), 1.0)
+        _rr(c, -110, 120, 220, 200, 16)
+        _shade(c, VEST, 3, 0.2)
+        fill_rect(c, -100, 200, 200, 24, REFL)
+        glow(g, 0, -300, 260, LAMP, 0.4)
+
+
+def set_street_top(g):
+    """ถนนหน้าแฟลตมองจากด้านบน (ใช้กับ top_person / top_bike)"""
+    c = g.c
+    fill_rect(c, -800, -800, W + 1600, H + 1600, hexc("#2a2c30"))
+    fill_rect(c, -800, -800, W + 1600, 600, hexc("#33353a"))   # ทางเท้า
+    for k in range(40):
+        _stroke(c, [(-800 + k * 90, -200), (-800 + k * 90, -190)], 2, hexc("#2a2c30"), 1.0)
+    fill_rect(c, -800, -220, W + 1600, 40, hexc("#6a6c70"))   # รั้วสังกะสีจากด้านบน
+    for k in range(12):
+        fill_rect(c, -400 + k * 260, 640, 140, 18, hexc("#c9b46a"))
+    glow(g, 200, 300, 500, LAMP, 0.15)
+
+
+def set_flat_low(g):
+    """มุมต่ำมองเงยแฟลต: ตึกบีบเข้าด้านบน ท้องฟ้ามืด"""
+    c = g.c
+    fill_rect(c, -800, -800, W + 1600, H + 1600, hexc("#0b0f15"))
+    for k in range(50):
+        g.circle((hn(k, 1) * 0.5 + 0.5) * 2600 - 300, (hn(k, 2) * 0.5 + 0.5) * 500 - 200, 2, (1, 1, 1, 0.35), 0)
+    top_l, top_r, bot_l, bot_r = 620, 1300, 60, 1860
+    g.poly([(bot_l, 1300), (bot_r, 1300), (top_r, -60), (top_l, -60)], hexc("#4b5157"), 0, amp=0)
+    for fl in range(9):
+        v0, v1 = fl / 9, (fl + 0.62) / 9
+        y0, y1 = lerp(1250, -40, v0), lerp(1250, -40, v1)
+        for r in range(6):
+            def xx(v, u):
+                return lerp(lerp(bot_l, top_l, v), lerp(bot_r, top_r, v), u)
+            u0, u1 = 0.06 + r * 0.155, 0.06 + r * 0.155 + 0.1
+            col = hexc("#15181b")
+            g.poly([(xx(v0, u0), y0), (xx(v0, u1), y0), (xx(v1, u1), y1), (xx(v1, u0), y1)], col, 0, amp=0)
+            if (fl + r) % 3 != 1:
+                g.poly([(xx(v1, u0), y1), (xx(v1, u1), y1), (xx(v1 + 0.04, u1 - 0.02), y1 - 40), (xx(v1 + 0.04, u0 + 0.02), y1 - 40)],
+                       (0.05, 0.05, 0.05, 0.7), 0, amp=0)

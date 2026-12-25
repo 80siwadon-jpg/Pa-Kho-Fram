@@ -152,6 +152,26 @@ def sub_band(g, top=720):
     g.c.fill()
 
 
+def phone_ots(g, t, lt, kind, row=None, bgfn=None):
+    """ข้ามไหล่โอ๊ตมองจอมือถือ: หลังหัว+ไหล่ซ้ายจอ, มือถือใหญ่กลางขวา"""
+    (bgfn or night_sky)(g)
+    darken(g, 0.35)
+    C.ots_back(g, C.OAT, 330, 560, 3.2, t)
+    px, py, psc = 1180, 470, 1.75
+    C.phone_card(g, px, py, psc, kind, 1.0, t)
+    C.hand_blob(g, px + 175, py + 60, C.OAT.skin, 3.2, -90)
+    _rr(g.c, px + 140, py + 80, 120, 600, 50)   # ข้อมือ/แขนจากขอบล่าง
+    _shade(g.c, C.OAT.skin, 3, 0.25)
+    if row is not None:
+        c = g.c
+        c.set_line_width(5)
+        c.set_source_rgba(0.95, 0.35, 0.25, 0.95)
+        _rr(c, px - 92 * psc, py + row * psc - 26 * psc, 184 * psc, 52 * psc, 10)
+        c.stroke()
+    glow(g, px, py, 700, (0.6, 0.85, 1.0, 1), 0.12)
+    g.light = (px, py, (0.75, 0.9, 1.0), 0.5)
+
+
 def phone_close(g, t, lt, kind, k=1.0, zoom=1.0, fx=0.0, fy=0.0, bgfn=None, rot=-4, mood="neutral", press=0.0):
     """มุมมองบุคคลที่ 3: โอ๊ต (ครึ่งตัว) ก้มดูมือถือ + จอมือถือขยายลอยข้างตัว
     zoom > 1 = ไฮไลต์บรรทัดที่ y=fy (พิกัดจอมือถือ) ด้วยกรอบเส้น (ไม่ทับตัวหนังสือ)"""
@@ -204,7 +224,7 @@ def s_hook(g, t, L, d):
         g.light = (CX, 200, (1.0, 0.82, 0.55), 0.55)
 
     def c_(g, t, lt):   # แฟลตไฟไหม้
-        flat(g, 0.0, 1.0 + 0.1 * slide(lt), CX, 450)
+        bg(g, "flat_low", C.set_flat_low, 1.0 + 0.06 * slide(lt), CX, 520 - 60 * slide(lt))   # มุมต่ำมองเงย (ELS)
         vignette(g, 0.6)
 
     def d_(g, t, lt):   # โอ๊ตยืนมองแบงก์ไหม้ในมือ หน้าแฟลต
@@ -266,12 +286,13 @@ def s_oat(g, t, L, d):
         P(g, 1500, 1180, n2, 0.8, mood="smug", pose="cross", turn=-0.4, seed=22)
         kid = C.Look(hair="crew", hair_col=hexc("#17130f"), skin=hexc("#c98f63"), outfit="tee", suit=hexc("#d9d2c0"),
                      pants=hexc("#3a3f48"), w=54, height=0.72, headsc=1.25, build=0.75, age=0.0)
-        P(g, 520, 1180, kid, 0.85, mood="sad", pose="down", turn=0.5, seed=23, look_at=(1, 0))
+        C.ots_back(g, kid, 430, 640, 2.6, t)   # ข้ามไหล่เด็กโอ๊ต (OTS)
 
     def f(g, t, lt):
         road(g, 1.4, 1400, 400)
         darken(g, 0.25)
-        face(g, C.OAT, 960, 600, 3.4, "sad", 0.0, -0.2, (0, 0.6), 1)
+        with g.at(CX, 440 + 2 * 8.5, 8.5):   # ECU ดวงตา
+            C.head(g, C.OAT, "sad", 0.0, -0.1, (0, 0.6), 1)
     run_shots(g, t, L, d, [a, tag(b, "โอ๊ต", "ไรเดอร์กะดึก · 24 ปี"), c_, d_, e, f])
 
 
@@ -289,11 +310,10 @@ def s_daeng(g, t, L, d):
         C.ladle(g, 1400, 1000, 1.6, 12)
 
     def c_(g, t, lt):   # ตะโกนชี้กระบวย
-        stall(g, 1.2, 900, 500)
-        P(g, 1300, 1200, C.DAENG, 0.9, mood="shout", pose="point", turn=-0.6, seed=5, talk=True)
-        hx, hy = C.hand_xy(1300, 1200, C.DAENG, 0.9, "point", -1)
-        P(g, 520, 1230, C.OAT, 0.9, mood="worry", pose="down", turn=0.5, seed=1)
-        del hx, hy
+        stall(g, 1.3, 1100, 500)
+        with g.at(1180, 0, 1.0, sx=-1, sy=1):   # หันมาชี้ทางโอ๊ต (ซ้ายจอ)
+            P(g, 0, 1350, C.DAENG, 1.15, mood="shout", pose="point", turn=-0.3, seed=5, talk=True)
+        C.ots_back(g, C.OAT, 380, 600, 3.0, t)   # ข้ามไหล่โอ๊ต (OTS)
 
     def d_(g, t, lt):   # ป้าเล่าเรื่องผี โอ๊ตกินข้าวต้มเฉย ๆ
         stall(g, 1.1)
@@ -303,9 +323,10 @@ def s_daeng(g, t, L, d):
         C.bowl(g, hx - 40, hy - 40, 0.42, True, 1.0, t)
 
     def e(g, t, lt):
-        stall(g, 1.5, 1100, 450)
+        stall(g, 1.4, CX, 450)   # 2S ครึ่งตัวสองคน
         darken(g, 0.15)
-        face(g, C.DAENG, 960, 620, 3.4, "worry", talk(t), 0.1, (0.2, 0), 5)
+        face(g, C.OAT, 560, 640, 2.5, "smug", 0.0, 0.45, (0.8, 0), 1)
+        face(g, C.DAENG, 1360, 640, 2.5, "worry", talk(t), -0.45, (-0.8, 0), 5)
 
     def f(g, t, lt):
         stall(g, 1.5, 700, 450)
@@ -319,10 +340,10 @@ def s_order(g, t, L, d):
         phone_close(g, t, lt, "order", min(lt / 0.4, 1.0), 1.0, 0, 0, stall)
 
     def b(g, t, lt):
-        phone_close(g, t, lt, "order", 1.0, 1.9, 0, -74, stall)
+        phone_ots(g, t, lt, "order", -74, stall)
 
     def c_(g, t, lt):
-        phone_close(g, t, lt, "order", 1.0, 2.4, 0, 13, stall)
+        phone_ots(g, t, lt, "order", 13, stall)
 
     def d_(g, t, lt):
         phone_close(g, t, lt, "order", 1.0, 2.6, 0, 88, stall)
@@ -348,7 +369,7 @@ def s_flat(g, t, L, d):
     def a(g, t, lt):
         flat(g)
         x = lerp(-300, 700, e_out(min(lt / 2.0, 1.0)))
-        C.motorbike(g, x, 1010, 0.7, True, 1, 1.0)
+        C.motorbike(g, x, 1010, 0.7, True, 1, 1.0)   # ช็อตกว้าง (LS)
 
     def b(g, t, lt):
         flat(g, 0.0, 1.5, CX, 380)
@@ -364,16 +385,20 @@ def s_flat(g, t, L, d):
             g.text("ห้ามเข้า", 0, 60, 64, "kanit", hexc("#c8443a"))
 
     def d_(g, t, lt):
-        phone_close(g, t, lt, "map", 1.0, 1.0, 0, 0, flat)
+        bg(g, "street_top", C.set_street_top, 1.0 + 0.08 * slide(lt))   # มุมบนลงล่าง (bird's-eye)
+        C.top_bike(g, 760, 420, 0.8, 90)
+        C.top_person(g, 1060, 470, 0.9, C.OAT, 0, 1.0)
+        darken(g, 0.15)
+        g.light = (1060, 560, (0.75, 0.9, 1.0), 0.5)
 
     def e(g, t, lt):
         phone_close(g, t, lt, "call", 1.0, 1.0, 0, 0, flat)
         C.glow(g, CX + 80, 470, 600, (0.6, 0.8, 1.0, 1), 0.1 + 0.05 * math.sin(t * 6))
 
     def f(g, t, lt):
-        flat(g, 0.0, 1.3, 1000, 500)
-        darken(g, 0.2)
-        face(g, C.OAT, 900, 600, 3.3, "worry", 0.0, 0.4, (0.6, -0.4), 1)
+        bg(g, "flat_low", C.set_flat_low, 1.1, 1100, 500)
+        darken(g, 0.15)
+        C.ots_back(g, C.OAT, 520, 640, 2.8, t)   # ข้ามไหล่ มองเงยตึก
     run_shots(g, t, L, d, [a, b, c_, d_, e, f])
 
 
