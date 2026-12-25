@@ -219,7 +219,7 @@ class WhisperRefiner:
         m = model_dir.rstrip("/") + "/"
         self.rec = sherpa_onnx.OfflineRecognizer.from_whisper(
             encoder=m + "small-encoder.int8.onnx", decoder=m + "small-decoder.int8.onnx",
-            tokens=m + "small-tokens.txt", language="th", task="transcribe", num_threads=4)
+            tokens=m + "small-tokens.txt", language="th", task="transcribe", num_threads=int(os.environ.get("WHISPER_THREADS", 4)))
         self.texts, self.sr, self.span = texts, sr, span
 
     def hear(self, x, a, b):

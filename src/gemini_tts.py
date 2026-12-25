@@ -24,7 +24,7 @@ import wave
 sys.path.insert(0, os.path.dirname(__file__))
 import timeline  # noqa: E402
 import voice  # noqa: E402
-from script_data import ELLIPSIS, SCENES, TAGS, TTS_PROMPT, VOICE  # noqa: E402
+from script_data import ELLIPSIS, SCENES, SPEECH_ONLY, TAGS, TTS_PROMPT, VOICE  # noqa: E402
 
 API = "https://generativelanguage.googleapis.com/v1beta"
 PROMPT = """# AUDIO PROFILE: Thai history storyteller
@@ -37,7 +37,7 @@ Language: Thai.
 {text}"""
 PROMPT = TTS_PROMPT or PROMPT
 SR_IN = 24000
-PAUSE = "\n[short pause]\n"
+PAUSE = "\n" if SPEECH_ONLY else "\n[short pause]\n"
 MAX_CHARS = int(os.environ.get("TTS_MAX_CHARS", 1400))   # บางโมเดล (3.1-preview) รับก้อนยาวไม่ได้ -> ลดลง
 
 
@@ -171,7 +171,7 @@ def main():
             chunks.append(cur)
             cur, n = [], 0
         for d, _ in lines:   # แท็กกำกับอารมณ์นำหน้าบรรทัด (ถ้ามีใน script.py) ส่งให้โมเดล แต่ไม่ขึ้นซับ
-            tg = TAGS[gi] if gi < len(TAGS) else ""
+            tg = TAGS[gi] if gi < len(TAGS) and not SPEECH_ONLY else ""
             cur.append((scene, (tg + " " + d) if tg else d, d))
             gi += 1
         n += size
@@ -212,7 +212,7 @@ def main():
             if not labs or len(labs) != len(runs):
                 labs = voice.whisper_labels(x, runs, [d for _, _, d in chunk], ref)
                 json.dump(labs, open(lk, "w"))
-        lines += voice.split_lines(x, runs, [voice.weight(t) for t in plain], keep_gap=0.08, refine=ref, labels=labs)
+        lines += voice.split_lines(x, runs, [voice.weight(t) for t in plain], keep_gap=float(os.environ.get("KEEP_GAP", 0.08)), refine=ref, labels=labs)
     for (_, disp), y in zip(items, lines):
         print(f"  {len(y) / timeline.SR:4.1f}s  {disp}")
     timeline.build([(s, d, y) for (s, d), y in zip(items, lines)], a.out, a.gap, a.gap + 0.12)

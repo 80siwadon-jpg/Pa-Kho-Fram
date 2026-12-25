@@ -29,7 +29,7 @@ def kiosk(c, scr="idle", glow=1.0):
     rr(c, -130, -560, 260, 540, 20, lg(-130, 0, 130, 0, (0, hx("#ff9a5c")), (.35, hx("#e8693a")), (1, hx("#8c2f28"))))
     rr(c, -130, -330, 260, 24, 2, hx("#fff0d2"))
     rr(c, -130, -300, 260, 10, 2, hx("#2c5f8a"))
-    rr(c, -142, -620, 284, 76, 14, lg(0, -620, 0, -544, (0, hx("#fffbe8")), (1, hx("#ffd98a"))))
+    rr(c, -142, -620, 284, 76, 14, lg(0, -620, 0, -544, (0, hx("#fffbe8") if scr != "off" else hx("#5a6a5e")), (1, hx("#ffd98a") if scr != "off" else hx("#33443c"))))
     col = {"idle": "#7fe8c8", "red": "#ff4a3d", "off": "#16201f"}[scr]
     rr(c, -104, -524, 208, 92, 12, hx("#15181f"))
     rr(c, -96, -516, 192, 76, 8, lg(0, -516, 0, -440, (0, mul(hx(col), 1.1)), (1, mul(hx(col), .7))))
@@ -124,7 +124,7 @@ def pump(L, scr="idle", lit=True, fog=1.0):
     return finish(p, L, lights, 5, BASE + 10)
 
 
-def room(L, night=False):
+def room(L, night=False, coat=True):
     """ห้องพักพนักงาน: เคาน์เตอร์ รูปถ่ายพ่อลูก วิทยุบนชั้น เสื้อกันฝนแขวน พัดลมเพดาน จอคอม"""
     s, c = surf()
     wd = hx("#7d6a58") if not night else hx("#33485a")
@@ -164,10 +164,11 @@ def room(L, night=False):
     c.set_line_width(5)
     c.arc(915, 214, 10, -1.5, 2.4)
     c.stroke()
-    poly(c, [(915, 226), (985, 262), (1020, 520), (970, 536), (964, 640), (866, 640), (860, 536), (810, 520), (845, 262)],
+    if coat:
+      poly(c, [(915, 226), (985, 262), (1020, 520), (970, 536), (964, 640), (866, 640), (860, 536), (810, 520), (845, 262)],
          lg(810, 0, 1020, 0, (0, hx("#f0d060")), (.5, hx("#d0a93c")), (1, hx("#80621f"))))
-    ell(c, 915, 262, 42, 34, hx("#8f7024"))
-    rect(c, 913, 290, 4, 350, hx("#80621f"))
+      ell(c, 915, 262, 42, 34, hx("#8f7024"))
+      rect(c, 913, 290, 4, 350, hx("#80621f"))
     rect(c, 0, 690, W, 34, lg(0, 690, 0, 724, (0, hx("#c98f5e")), (1, hx("#7d4f33"))))     # เคาน์เตอร์
     rect(c, 0, 724, W, 356, lg(0, 724, 0, HH, (0, hx("#6d4532")), (1, hx("#33201c"))))
     for i in range(9):
@@ -230,7 +231,35 @@ def gate(L):
     return finish(p, L, [(620, 240, 1000, "#ffe0a0", .5)], 3, None)
 
 
-ALL = {"pump": lambda: pump(FOG), "pump_n": lambda: pump(NEON), "pump_red": lambda: pump(FOG, "red"), "pump_off": lambda: pump(DARK, "off", False),
+def kitchen(L):
+    """ห้องครัวบ้านลูกตอนดึก: โต๊ะ หน้าต่างแสงจันทร์ ตู้เย็น"""
+    s, c = surf()
+    w = hx("#24424a")
+    rect(c, 0, 0, W, 800, lg(0, 0, 0, 800, (0, mul(w, .5)), (1, mul(w, 1.1))))
+    rr(c, 760, 110, 420, 360, 8, mul(w, 2.4))
+    rect(c, 782, 132, 376, 316, lg(0, 132, 0, 448, (0, hx("#16304a")), (1, hx("#5f93a8"))))
+    ell(c, 1070, 210, 40, 40, hx("#e8f4ee"))
+    rect(c, 964, 132, 12, 316, mul(w, 2.4))
+    rect(c, 782, 284, 376, 10, mul(w, 2.4))
+    rr(c, 120, 170, 300, 660, 16, lg(120, 0, 420, 0, (0, mul(w, 2.3)), (1, mul(w, 1.2))))      # ตู้เย็น
+    rect(c, 120, 420, 300, 6, mul(w, .7))
+    rr(c, 388, 300, 10, 90, 4, mul(w, .8))
+    rr(c, 388, 450, 10, 120, 4, mul(w, .8))
+    rect(c, 1330, 200, 520, 190, mul(w, 1.7))                                                   # ตู้ลอย
+    for x in (1344, 1600):
+        rr(c, x, 214, 236, 162, 6, mul(w, 2.0))
+    rect(c, 1330, 600, 590, 24, mul(w, 2.7))
+    rect(c, 1330, 624, 590, 220, mul(w, 1.4))
+    rr(c, 1450, 520, 90, 80, 10, mul(w, 2.4))
+    rect(c, 0, 830, W, 250, lg(0, 830, 0, HH, (0, mul(w, .9)), (1, mul(w, .35))))
+    rect(c, 640, 700, 660, 30, lg(0, 700, 0, 730, (0, hx("#a07a5a")), (1, hx("#5a4236"))))       # โต๊ะ
+    for x in (670, 1240):
+        rect(c, x, 730, 28, 260, hx("#4a372e"))
+    p = arr(s)[..., :3]
+    return finish(p, dict(L, fog="#3f7a80"), [(970, 290, 620, "#9fe0e8", .5), (970, 700, 380, "#9fe0e8", .25)], 9, None)
+
+
+ALL = {"pump_d": lambda: pump(dict(DAWN, wall="#8f7a70")), "room_x": lambda: room(ROOM, True, False), "kitchen": lambda: kitchen(ROOM), "pump": lambda: pump(FOG), "pump_n": lambda: pump(NEON), "pump_red": lambda: pump(FOG, "red"), "pump_off": lambda: pump(DARK, "off", False),
        "room": lambda: room(ROOM), "room_n": lambda: room(ROOM, True), "gate": lambda: gate(DAWN), "floor": lambda: S0.floor(dict(FOG, wall="#2a4a4e"))}
 DIR = os.path.join(HERE, "..", "..", "build", "pump_0200", "bg")
 

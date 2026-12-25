@@ -19,10 +19,114 @@ class Man(H.Who):
     beard: float = 0.0
     bows: bool = False
     strap: tuple = ()
+    # โครงหน้าเฉพาะตัว (เจ้าของช่องติ: ห้ามหน้าซ้ำกัน)
+    jaw: float = 0.0     # กว้างกราม 0 = ปกติ (.4 แหลม .85 เหลี่ยม)
+    chin: float = 0.0    # คางยาว/สั้น px
+    eyes: float = 1.0    # ขนาดตา
+    eyeh: float = 1.0    # ตาเปิดสูง (.6 = ตาตี่)
+    gap: float = 0.0     # ระยะห่างตา
+    slant: float = 0.0   # หางตาชี้ขึ้น (+) ตก (-) องศา
+    nosek: float = 1.0
+    brow: float = 0.0    # คิ้วหนา px
+    mole: bool = False
+    fat: float = 0.0     # แก้มยุ้ย/เหนียง
 
 
 C.SLEEVE.update(uniform=.95, rain=1.95, kid=.8)
 _hair_front, _hair_back, _torso, _legs, _back = H.hair_front, H.hair_back, C.torso, C.legs, C.back_head
+
+
+def crew(c, w, fw):
+    """สกินเฮด/ทรงสั้นเกรียน แนวผมเถิกตัว M"""
+    h = w.hair
+    path(c, [(-fw * 1.04, 2), (-fw * 1.14, -84, -fw * .86, -147, 0, -148), (fw * .86, -147, fw * 1.14, -84, fw * 1.04, 2),
+             (fw * .98, -30, fw * .9, -62, fw * .8, -74), (fw * .6, -104, fw * .42, -96, fw * .3, -80), (fw * .1, -88, -fw * .1, -88, -fw * .3, -80),
+             (-fw * .42, -96, -fw * .6, -104, -fw * .8, -74), (-fw * .9, -62, -fw * .98, -30, -fw * 1.04, 2)])
+    c.close_path()
+    c.set_source(lg(0, -148, 0, -50, (0, mul(h, 1.9)), (.5, h), (1, mul(h, .8, (1.1, 1, 1)))))
+    c.fill()
+    c.set_line_width(1.6)
+    c.set_source_rgba(*mul(h, 2.1)[:3], .5)
+    for i in range(-9, 10):
+        for q in range(3):
+            x, y = i * fw * .095 + q * 3, -138 + q * 15 + abs(i) * (1.6 + q * .5)
+            c.move_to(x, y)
+            c.line_to(x + i * .6, y - 7)
+            c.stroke()
+
+
+def curly(c, w, fw):
+    """ผมหยิกฟูเป็นลอน"""
+    import math
+    h = w.hair
+    P = [(math.cos(a) * fw * 1.02, -58 + math.sin(a) * 98, 33) for a in [math.pi * (1.0 + i / 9) for i in range(10)]]
+    P += [(x * fw, y, 30) for x, y in ((-.72, -100), (-.36, -122), (0, -130), (.36, -122), (.72, -100), (-.5, -84), (-.17, -92), (.17, -90), (.5, -84), (-.86, -66), (.86, -66))]
+    for i, (x, y, r) in enumerate(P):
+        ell(c, x, y, r, r, rg(x - 9, y - 11, 2, r * 1.15, (0, mul(h, 2.0)), (.5, mul(h, 1.1)), (1, mul(h, .62))))
+        c.set_line_width(2)
+        c.set_source_rgba(*mul(h, 2.3)[:3], .45)
+        c.arc(x, y, r * .55, 3.4 + i, 5.6 + i)
+        c.stroke()
+
+
+def balding(c, w, fw):
+    """หัวล้านกลาง เหลือผมขาวข้างหู"""
+    h = w.hair
+    ell(c, -fw * .25, -98, 30, 11, (1, 1, 1, .16))
+    for sx in (-1, 1):
+        path(c, [(sx * fw * .8, -92), (sx * fw * 1.2, -96, sx * fw * 1.3, -30, sx * fw * 1.16, 22), (sx * fw * 1.1, 34), (sx * fw * 1.0, 18), (sx * fw * .97, -30, sx * fw * .93, -66, sx * fw * .8, -92)])
+        c.close_path()
+        c.set_source(lg(0, -96, 0, 34, (0, mul(h, 1.1)), (.5, h), (1, mul(h, .72))))
+        c.fill()
+        c.set_line_width(1.8)
+        c.set_source_rgba(*mul(h, .68)[:3], .7)
+        for q in range(4):
+            path(c, [(sx * fw * (.86 + q * .05), -86 + q * 6), (sx * fw * (1.02 + q * .05), -70, sx * fw * (1.06 + q * .05), -30, sx * fw * (1.0 + q * .045), 16)])
+            c.stroke()
+
+
+CUTS = {"crew": crew, "curly": curly, "bald": balding}
+_head, _eye = H.head, H.eye
+
+
+def head(c, st, w):
+    if isinstance(w, Man):
+        st = replace(st, jaw=w.jaw or st.jaw, chin=st.chin + w.chin, nose=st.nose * w.nosek, eye=st.eye * w.eyes)
+        if w.fat:                                   # เหนียง + แก้ม
+            fw = st.face_w * w.wide
+            path(c, [(-fw * .8, 62), (-fw * .74, st.chin + 22, fw * .74, st.chin + 22, fw * .8, 62)])
+            c.set_source_rgba(*mul(w.skin, .82, (1, .95, .93)))
+            c.fill()
+    _head(c, st, w)
+
+
+def eye(c, sx, st, w):
+    import math
+    if not isinstance(w, Man):
+        return _eye(c, sx, st, w)
+    ex, ey = sx * st.face_w * .46 + w.turn * 20, 8
+    c.save()
+    c.translate(ex + sx * w.gap, ey)
+    c.rotate(math.radians(-sx * w.slant))
+    c.scale(1, w.eyeh)
+    c.translate(-ex, -ey)
+    _eye(c, sx, st, w)
+    c.restore()
+    if w.brow:
+        q = {"sad": -9, "worry": -7, "smile": 0, "shock": -5}.get(w.mood, 2)
+        y = ey - (17 * st.eye * 2.15 + 8) * (.5 + .5 * w.eyeh)
+        c.save()
+        c.translate(ex + sx * w.gap, y)
+        c.scale(sx, 1)
+        path(c, [(-25, q + 5), (-6, -7 + q * .4, 14, -9, 31, 4), (16, w.brow - 7, -4, w.brow - 4 + q * .4, -25, w.brow + q + 3)])
+        c.set_source_rgba(*mul(w.hair, 1.0 if w.age < .8 else 1.12))
+        c.fill()
+        c.restore()
+    if w.mole and sx > 0:
+        ell(c, 30 + w.turn * 18, 74, 3.4, 3.4, hx("#4a2a24"))
+
+
+H.head, H.eye = head, eye
 
 
 def cap_front(c, w):
@@ -49,7 +153,10 @@ def hair_front(c, st, w):
             path(c, [(0, 100), (sx * 14, 98, sx * 26, 92, sx * 34, 78), (sx * 50, 92, sx * 30, 116, 0, 117)])
             c.set_source_rgba(*w.hair[:3], w.beard)
             c.fill()
-    _hair_front(c, st, w)
+    if w.cut in CUTS:
+        CUTS[w.cut](c, w, fw)
+    else:
+        _hair_front(c, st, w)
     if getattr(w, "cap", ""):
         cap_front(c, w)
     if getattr(w, "bows", False):
@@ -90,7 +197,7 @@ def hair_back(c, st, w):
         c.close_path()
         c.set_source_rgba(*k)
         c.fill()
-    if w.cut != "bald":
+    if w.cut not in CUTS:
         _hair_back(c, st, w)
 
 
@@ -103,7 +210,13 @@ def back_head(c, w):
         c.set_source(lg(-fw, -190, fw, 150, (0, mul(k, 1.3)), (.4, k), (1, mul(k, .55))))
         c.fill()
         return
-    _back(c, w)
+    _back(c, replace(w, cut="short") if w.cut in CUTS else w)
+    if w.cut == "curly":
+        curly(c, w, fw)
+        for i in range(7):
+            for q in range(3):
+                x, y = (i - 3) * fw * .3, -40 + q * 42
+                ell(c, x, y, 30, 30, rg(x - 9, y - 11, 2, 34, (0, mul(w.hair, 1.8)), (.5, w.hair), (1, mul(w.hair, .62))))
     if getattr(w, "cap", ""):
         k = w.capcol
         path(c, [(-fw * 1.12, -34), (-fw * 1.2, -190, fw * 1.2, -190, fw * 1.12, -34), (fw * .5, -12, -fw * .5, -12, -fw * 1.12, -34)])
@@ -180,14 +293,18 @@ H.hair_front, H.hair_back, C.torso, C.legs, C.back_head = hair_front, hair_back,
 _b = dict(iris=hx("#6b4228"), cut="short")
 TA = Man(skin=hx("#d59a72"), hair=hx("#241f29"), wear="uniform", cloth=hx("#2c5f8a"), beard=.2, cap="front", capcol=hx("#2c5f8a"), **_b)
 TA0 = replace(TA, cap="")
-UNCLE = Man(skin=hx("#cdd3d6"), hair=hx("#c9cdd4"), wear="rain", cloth=hx("#d9b64a"), age=.95, stache=True, ghost=True, mood="smile", hood="down",
-            iris=hx("#6f8791"), cut="short", wide=1.02)
+UNCLE = Man(skin=hx("#cdd3d6"), hair=hx("#d5d9de"), wear="rain", cloth=hx("#d9b64a"), age=.95, stache=True, ghost=True, mood="smile", hood="down",
+            iris=hx("#6f8791"), cut="bald", wide=.97, jaw=.5, chin=9, eyes=.86, eyeh=.8, slant=-7, nosek=1.5, brow=13)
 SHADE = replace(UNCLE, hood="up", mood="calm")
 LIVE = replace(UNCLE, ghost=False, skin=hx("#cf9468"), iris=hx("#5a3c28"))       # ตอนยังมีชีวิต (ภาพย้อน)
 GIRL = Man(skin=hx("#efbf9b"), hair=hx("#33262b"), iris=hx("#7a4a2c"), cut="bob", wear="kid", cloth=hx("#f4a3b5"), fem=True, mood="smile", bows=True,
            lip=hx("#d0675f"), strap=hx("#8a5cc0"))
-BEER = Man(skin=hx("#c98c62"), hair=hx("#2e2426"), wear="vest", cloth=hx("#e0a93a"), wide=1.07, mood="smile", glasses=True, beard=.75, **_b)
-WIN = Man(skin=hx("#b97c55"), hair=hx("#2a2326"), wear="vest", cloth=hx("#ee7430"), stache=True, age=.6, mood="calm", **_b)
+BEER = Man(skin=hx("#d9a27a"), hair=hx("#3a2620"), wear="tee", cloth=hx("#d8574a"), wide=1.17, mood="smile", glasses=True, beard=.85, iris=hx("#4a3020"),
+           cut="curly", jaw=.8, chin=-7, eyes=.84, eyeh=.88, nosek=1.35, brow=9, fat=1)
+WIN = Man(skin=hx("#a56a45"), hair=hx("#1d191c"), wear="vest", cloth=hx("#ee7430"), stache=True, age=.6, mood="calm", iris=hx("#3a261a"),
+          cut="crew", wide=.9, jaw=.44, chin=13, eyes=.82, eyeh=.72, slant=3, nosek=1.25, brow=7, gap=-3)
+CUST = Man(skin=hx("#f2c7a6"), hair=hx("#5a3324"), wear="dress", cloth=hx("#8d6bb8"), fem=True, mood="calm", iris=hx("#6a4022"), lip=hx("#c8404f"),
+           cut="bun", wide=.93, jaw=.42, chin=3, eyes=1.0, eyeh=.86, slant=8, nosek=.75, mole=True)
 
 
 _top = C.top

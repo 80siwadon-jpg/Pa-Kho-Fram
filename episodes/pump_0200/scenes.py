@@ -2,71 +2,21 @@
 import math
 import os
 import sys
-from dataclasses import replace as rp
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import board as B  # noqa: E402
-import pcast as N  # noqa: E402
-import psets as S  # noqa: E402
-from armtest import mug  # noqa: E402
-from board import GREEN, K, TEAL, WARM, bear, bg, coin  # noqa: E402,F401
-from cast import ell, gait, move, rr  # noqa: E402
-from gfx import H, W, e_io, e_out  # noqa: E402
-from heads import hx, lg, mul, path, rg  # noqa: E402
+from kit import *  # noqa: E402,F401,F403
+from kit import K, N, POST, S, rp  # noqa: E402,F401
+import board as B  # noqa: E402,F401
 
-CX, CY = W / 2, H / 2
-SUB_COLOR, SUB_PHRASES, SUB_TOP, SUB_SIZE = (1, 1, 1, 1), True, 940, 52
+SUB_COLOR, SUB_PHRASES, SUB_TOP, SUB_SIZE = (1, 1, 1, 1), True, 960, 42    # เจ้าของช่องสั่ง: ซับเล็กลง ขอบดำบางลง
 SUB_STROKE, SUB_SHADOW = None, 1.0
+SUB_EDGE = ((5, .10), (3, .22))
 BG = (.02, .02, .04, 1)
 AMBIENCE = {"rain": 0.013, "drone": 0.09}
-_names = ["hook", "ta", "night1"]
+_names = ["hook", "ta", "night1", "night2", "night3", "beer", "slip", "night4", "radio", "dark", "truth", "bye", "home", "cliff"]
 CAMERA = {n: "still" for n in _names}
 TRANSITIONS = {n: "fade" for n in _names}
 NO_IRIS = set()
-u_, cam, rain, beam, dust, pop, run = K.u_, K.cam, K.rain, K.beam, K.dust, K.pop, K.run
-TA, TA0, GIRL = N.TA, N.TA0, N.GIRL
-NIGHT = dict(tint=(.74, .86, .94), warm=(1, .75, .5), cool=(.45, .95, 1))
-CUST = N.Man(skin=hx("#d8a27c"), hair=hx("#3a2c2a"), iris=hx("#5a3a28"), cut="short", wear="tee", cloth=hx("#8a93a8"), mood="worry", wide=1.02)
-
-
-# ---------------------------------------------------------------- HUD เบาะแส
-def icon(c, i, x, y, k):
-    if i == 0:
-        coin(c, x, y, 11 * k)
-    elif i == 4:
-        bear(c, x, y + 1, .13 * k)
-
-
-def POST(g, t):
-    h, cd = getattr(g, "hud", None), getattr(g, "card", None)
-    g.hud = g.card = None
-    K.POST(g, t)
-    if h:
-        n, f, lt, new = h
-        c = g.c
-        rr(c, 1404, 36, 460, 84, 24, (.03, .05, .08, .74))
-        g.text(f"คืนที่ {n}", 1430, 78, 36, "kanit", hx("#ffd27a"), anchor="l")
-        for i in range(7):
-            q, on = 1584 + i * 38, i < f
-            p = 1 + (.6 * max(0, 1 - abs(lt - new - .25) / .25) if new is not None and i == f - 1 else 0)
-            rr(c, q - 14 * p, 78 - 14 * p, 28 * p, 28 * p, 7, hx("#ffb84a") if on else (1, 1, 1, .14))
-            if on:
-                icon(c, i, q, 78, p)
-    if cd:
-        K._card(g, *cd)
-
-
-def hud(g, n, f, lt=9.0, new=None):
-    g.hud = (n, f, lt, new)
-
-
-def big_kiosk(g, x, y, k, scr="idle", shake=0.0, t=0.0):
-    c = g.c
-    c.save()
-    c.translate(x + shake * math.sin(t * 61), y)
-    c.scale(k, k)
-    S.kiosk(c, scr)
-    c.restore()
 
 
 def broom(c, a, b):
@@ -85,37 +35,6 @@ def broom(c, a, b):
     c.close_path()
     c.set_source(lg(0, q[1] - 14, 0, q[1] + 78, (0, hx("#c8553a")), (.2, hx("#f0c878")), (1, hx("#a8783c"))))
     c.fill()
-
-
-def car(c, x, y, k, col, t, on=True):
-    """รถเก๋งด้านข้าง หันขวา"""
-    c.save()
-    c.translate(x, y)
-    c.scale(k, k)
-    ell(c, 0, 4, 300, 20, (0, 0, 0, .5))
-    path(c, [(-280, -40), (-292, -100, -270, -126, -200, -134), (-150, -200, -110, -214, -20, -214), (70, -214, 110, -190, 160, -136), (240, -128, 284, -110, 286, -40)])
-    c.close_path()
-    c.set_source(lg(0, -214, 0, -30, (0, mul(col, 1.25)), (.5, col), (1, mul(col, .45))))
-    c.fill()
-    for p in ([(-176, -136), (-136, -190, -110, -200, -40, -200), (-40, -136)], [(-26, -200), (56, -200, 90, -182, 132, -136), (-26, -136)]):
-        path(c, p)
-        c.close_path()
-        c.set_source(lg(0, -200, 0, -136, (0, hx("#9fd0e0")), (1, hx("#1f3444"))))
-        c.fill()
-    rr(c, -290, -112, 26, 24, 6, hx("#ff3b30"))
-    rr(c, 262, -108, 24, 22, 6, hx("#fff3c4"))
-    rr(c, -40, -118, 34, 6, 3, mul(col, .5))
-    for q in (-172, 176):
-        ell(c, q, -36, 46, 46, hx("#14151b"))
-        ell(c, q, -36, 26, 26, hx("#aeb5c4"))
-        c.set_line_width(5)
-        c.set_source_rgba(*hx("#4a505e"))
-        for z in range(5):
-            a = z * 1.2566 + x * .02
-            c.move_to(q, -36)
-            c.line_to(q + 24 * math.cos(a), -36 + 24 * math.sin(a))
-            c.stroke()
-    c.restore()
 
 
 # ================================================================ 1 HOOK
@@ -178,8 +97,7 @@ def s_ta(g, t, L, d):
         N.fig(g, rp(TA, turn=.2 - .15 * s, gx=.3, mood="smile", blink=.85 * s), 960, 410, 1.25, t, l=(-118, 452), r=r, hr="grip", tilt=2 - 4 * s,
               held=lambda c: mug(c, r[0] - 6, r[1] + 8), **WARM)
         K.steam(g, t, 960 + r[0] * 1.25, 410 + r[1] * 1.25 - 40, 4)
-        rr(g.c, 40, 112, 390, 128, 18, (.05, .04, .05, .8 * e_io(u_(lt - .1, .4)) * (1 - e_io(u_(lt - 3.6, .4)))))
-        K.tagc(g, lt, "ต้า", "พนักงานปั๊มกะดึก 29 ปี")
+        tagc(g, lt, "ต้า", "พนักงานปั๊มกะดึก 29 ปี")
 
     def b(g, t, lt, D):          # ไกลมาก: เดินคนเดียวกลางลานปั๊ม
         z, x, y = cam(lt, 1.14, 1.02, 0, 0, 0, 0, 6)
@@ -275,6 +193,38 @@ def s_ta(g, t, L, d):
 
 # ================================================================ 3 คืนแรก
 def s_night1(g, t, L, d):
+    def p(g, t, lt, D):          # ไกลมาก: รถลูกค้าเลี้ยวเข้าปั๊ม ต้ายืนรอรับ
+        z, x, y = cam(lt, 1.04, 1.14, 0, 0, 0, 0, 6)
+        bg(g, "pump", z, 960, 560)
+        k = 1 - (1 - u_(lt - .3, 2.6)) ** 3
+        X = 2350 - 1000 * k
+        wv = S1(lt, 1.6, .5) * (1 - S1(lt, 3.6, .5))
+        N.fig(g, rp(TA, turn=.4, gx=.6, mood="smile"), CX + (700 - CX) * z, 610, .36 * z, t, l=(-118, 454), r=move(lt, (1.5, 118, 454), (2.2, 190, 90), (3.4, 176, 84), (4.2, 118, 454)), hr="open", shadow=.4, **NIGHT)
+        car(g.c, X, 910, .95, hx("#8fa0b8"), t, True)
+        lamps(g, X, 910, .95, True)
+        rain(g, t, .6)
+        q = pop(lt, 1.0)
+        if q > .1:
+            with g.at(1660, 230, q):
+                g.text("01:56 น.", 0, 0, 84, "kanit", hx("#ffd27a"), stroke=8, stroke_color=(.02, .05, .08, .8))
+        hud(g, 1, 0)
+
+    def q_(g, t, lt, D):         # ครึ่งตัว: ลูกค้ากดตู้ ก้มมองนาฬิกาข้อมือ
+        bg(g, "pump", 1.45 + .05 * u_(lt), 960, 520, True)
+        big_kiosk(g, 1330, 1160, 1.8, t=t)
+        kscr(g, 1330, 1160, 1.8, "01:58")
+        w = S1(lt, 1.5, .5)
+        tp = math.sin(lt * 9) * (1 - w)
+        N.fig(g, rp(CUST, turn=.5 - .5 * w, gx=.6 - .7 * w, gy=.1 + .7 * w), 850, 400, 1.28, t, r=move(lt, (0, 288, 84), (1.3, 288, 84), (2.2, 120, 452)) if lt > 1.3 else (288 + 4 * tp, 84 + 7 * abs(tp)),
+              l=move(lt, (1.3, -112, 452), (2.1, -6, 262)), hl="rest", hr="grip", tilt=5 * w, seed=4,
+              held=lambda c: None, **NIGHT)
+        if w > .8:               # นาฬิกาข้อมือ
+            ell(g.c, 850 - 42 * 1.28, 400 + 274 * 1.28, 15, 15, hx("#e8c66a"))
+            ell(g.c, 850 - 42 * 1.28, 400 + 274 * 1.28, 11, 11, hx("#fffaf0"))
+        N.fig(g, rp(TA, turn=.4, gx=.5, mood="smile"), 380, 455, 1.0, t, seed=2, **REST, **DARKF)
+        rain(g, t, .6)
+        hud(g, 1, 0)
+
     def a(g, t, lt, D):          # ใกล้: หรี่ตามองถาดทอน ตู้สั่น 02:00
         sh = 3 * max(0, math.sin(lt * 5)) if lt > 1 else 0
         bg(g, "pump", 1.75 + .06 * u_(lt), 1000, 500, True, .1)
@@ -330,14 +280,9 @@ def s_night1(g, t, L, d):
         for i in range(3):       # น้ำหยดจากเหรียญ
             u = (lt * .9 + i * .33) % 1
             ell(g.c, 578 + i * 7, 815 + 90 * u * u, 5, 8, (.8, .96, 1, .9 * (1 - u)))
-        k = pop(lt, 1.7, .5)
-        if k > .02:
-            with g.at(985, 250, k):
-                rr(g.c, -205, -66, 410, 132, 24, (.03, .05, .08, .84))
-                g.text("เบาะแสชิ้นที่ 1", 0, -26, 32, "kanitm", hx("#ffd27a"))
-                g.text("เหรียญบาทเปียก", 0, 24, 46, "kanit", (1, 1, 1, 1))
+        clue(g, lt, 0, 985, 250, 1.5)
         rain(g, t, .5, 80)
-        hud(g, 1, 1 if lt > 1.7 else 0, lt, 1.7)
+        hud(g, 1, 1 if lt > 1.5 else 0, lt, 1.5)
 
     def d_(g, t, lt, D):         # ไกลมาก: รถขับออก เหลือต้ากวาดพื้นคนเดียว
         z, x, y = cam(lt, 1.16, 1.04, 0, 0, 0, 0, 6)
@@ -372,7 +317,9 @@ def s_night1(g, t, L, d):
               tilt=-5 * yw + 2 * math.sin(lt * 9) * (lt > 2.4) * max(0, 1 - (lt - 2.4)), lean=2, held=lambda c: broom(c, A, Bm), shadow=.4, **NIGHT)
         rain(g, t, .4, 60)
         hud(g, 1, 1)
-    run(g, t, L, [a, b, c_, d_, e])
+    run(g, t, L, [p, q_, a, b, c_, d_, e])
 
 
-SCENES = {n: globals()["s_" + n] for n in _names}
+from story import STORY  # noqa: E402
+
+SCENES = {n: globals().get("s_" + n) or STORY[n] for n in _names if "s_" + n in globals() or n in STORY}

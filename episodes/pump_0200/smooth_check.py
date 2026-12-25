@@ -22,7 +22,7 @@ C._paint = lambda g, draw, *a, **k: draw(g.c)
 C.arm = lambda c, s, e, t, *a: rec.append((e, t))
 C.hand = lambda c, x, y, a, *k: rec.append(a)
 from gfx import Draw
-CNT = dict(hook=2, ta=7, night1=5)
+CNT = dict(hook=2, ta=7, night1=7, night2=8, night3=8, beer=5, slip=7, night4=8, radio=4, dark=6, truth=10, bye=3, home=5, cliff=1)
 def shot(q):
     n, i = q; g = Draw(cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 4, 4)), 1.0, 60); g.c = Null(); g.text = lambda *a, **k: 0; L = [j * 5.0 for j in range(CNT[n] + 1)]
     p, W = None, []

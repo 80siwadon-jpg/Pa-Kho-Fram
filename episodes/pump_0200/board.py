@@ -29,6 +29,9 @@ def bear(c, x, y, k):
     for sx in (-1, 1):
         ell(c, sx * 38, -70, 20, 20, mul(b, .9)); ell(c, sx * 38, -70, 10, 10, hx("#f0c493")); limb(c, (sx * 34, 24), (sx * 58, 46), 28, 24, b); limb(c, (sx * 20, 66), (sx * 26, 92), 32, 30, b)
     ell(c, 0, 36, 44, 48, rg(-14, 16, 5, 70, (0, mul(b, 1.25)), (1, mul(b, .75)))); ell(c, 0, 42, 24, 28, hx("#f0c493"))
+    for sx in (-1, 1):                                   # โบว์แดงที่คอ
+        path(c, [(0, 6), (sx * 14, -14, sx * 40, -12, sx * 38, 6), (sx * 40, 26, sx * 14, 26, 0, 6)]); c.set_source_rgba(*hx("#e8394a" if sx < 0 else "#c22536")); c.fill()
+    ell(c, 0, 8, 9, 10, hx("#ff6a78"))
     ell(c, 0, -34, 54, 48, rg(-18, -54, 5, 80, (0, mul(b, 1.3)), (1, mul(b, .78)))); ell(c, 0, -18, 23, 17, hx("#f6d5ab")); ell(c, 0, -26, 8, 6, hx("#2a1a18"))
     for sx in (-1, 1): ell(c, sx * 20, -42, 6, 7, hx("#2a1a18"))
     c.set_line_width(4); c.set_source_rgba(*hx("#fff0d8")); c.move_to(30, 4)
