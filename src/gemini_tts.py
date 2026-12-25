@@ -94,7 +94,7 @@ def strip_tail_burst(pcm, sr=24000):
     y = x[-40 * k:] / 32768
     e = np.sqrt((y.reshape(40, k) ** 2).mean(1))
     b = 40
-    while b > 0 and e[max(0, b - 4):b].max() > .006:      # ถอยจนเจอช่องเงียบ >= 40ms ก่อนเสียงท้าย
+    while b > 0 and e[max(0, b - 2):b].max() > .009:      # ถอยจนเจอช่องเงียบ >= 20ms ก่อนเสียงท้าย
         b -= 1
     z = y[b * k:]
     if not 8 <= 40 - b <= 26:
@@ -102,7 +102,7 @@ def strip_tail_burst(pcm, sr=24000):
     A = np.abs(np.fft.rfft(z * np.hanning(len(z))))
     if (A * np.fft.rfftfreq(len(z), 1 / sr)).sum() / A.sum() < 3300:
         return pcm
-    x[-(40 - b) * k:] = 0
+    x[-int(.175 * sr):] = 0        # เสียงมีสองจังหวะ (.04 + .09 วิ) ยาวรวม .165 วิเสมอ
     return x.tobytes()
 
 
