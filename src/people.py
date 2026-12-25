@@ -115,6 +115,7 @@ def _smooth_path(c, pts, closed=True):
 
 
 # ---------------------------------------------------------------- ท่าทาง (มุมต้นแขน, มุมแขนท่อน่าง) องศา 0 = ห้อยลง, + = กางออกด้านข้าง
+ARMS_FRONT = False   # True = วาดแขนทั้งสองข้างหน้าลำตัวเสมอ (ช่องโกสป่ะ: ห้ามมือไปอยู่ข้างหลัง)
 POSES = {
     "down":  ((6, 2), (6, 2), "open", "open"),
     "point": ((6, 2), (78, 92), "open", "point"),
@@ -816,7 +817,7 @@ def person(g, x, y, look, sc=1.0, mood="neutral", pose="down", pose2=None, k=0.0
         c.translate(0, 430)
         bw = look.build
         # แขนด้านหลัง (ข้างซ้ายจอ) วาดก่อนลำตัวถ้ายกขึ้นน้อย
-        back_first = ang[0][0] < 60 and ang[0][1] > -120   # การ์ดมวย: นวมหลังอยู่หน้าลำตัว
+        back_first = ang[0][0] < 60 and ang[0][1] > -120 and not ARMS_FRONT   # การ์ดมวย: นวมหลังอยู่หน้าลำตัว
         if back_first and look.empty_arm != -1:
             _arm(c, look, -1, ang[0], hands[0], lw, g.t)
         if look.outfit == "suit":

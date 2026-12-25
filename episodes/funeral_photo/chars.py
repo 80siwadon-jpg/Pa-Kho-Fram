@@ -934,6 +934,7 @@ def _flat_head(g, look, mood="neutral", talk=0.0, turn=0.0, look_at=(0, 0), seed
 
 
 _people.head = flat_head
+_people.ARMS_FRONT = True   # เจ้าของช่องสั่ง: ห้ามวาดมือไปอยู่ข้างหลังตัวละคร
 head = flat_head
 
 
