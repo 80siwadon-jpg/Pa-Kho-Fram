@@ -208,7 +208,7 @@ def stall(L):
     return over(p, arr(s))
 
 
-def flat(L):
+def flat(L, rider=True):
     s, c = surf(); rng = np.random.default_rng(4)
     sky(c, L, 820, 470, 170)
     for k in range(9):   # เมฆ
@@ -264,21 +264,22 @@ def flat(L):
     c.move_to(1026, 312); c.line_to(1054, 312); c.line_to(1230, 850); c.line_to(830, 850); c.close_path()
     c.set_source(lg(0, 312, 0, 850, (0, hx(L["warm"], .36)), (1, hx(L["warm"], .02)))); c.fill()
     # โอ๊ต (หลัง) + มอเตอร์ไซค์
-    c.save(); c.translate(1010, 900); dk = hx("#12131c")
-    c.save(); c.scale(1, .16); c.set_source_rgba(0, 0, 0, .5); c.arc(60, 0, 190, 0, 7); c.fill(); c.restore()
-    for sx in (-1, 1): poly(c, [(sx * 4, -104), (sx * 30, -104), (sx * 27, 0), (sx * 7, 0)], hx("#55608a"))
-    poly(c, [(-36, -214), (36, -214), (42, -96), (-42, -96)], lg(-40, 0, 40, 0, (0, hx("#4fce8b")), (.4, hx("#2f9a62")), (1, hx("#155038"))))
-    rect(c, -40, -150, 80, 10, hx("#f3efcf"))
-    c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(20)
-    for sx in (-1, 1): c.set_source_rgba(*(hx("#3fb87a") if sx < 0 else hx("#1b6446"))); c.move_to(sx * 38, -202); c.line_to(sx * 52, -120); c.stroke(); c.set_source_rgba(*hx("#c98f68")); c.arc(sx * 53, -108, 10, 0, 7); c.fill()
-    rect(c, -9, -232, 18, 22, hx("#b27a55")); c.set_source(rg(-10, -258, 2, 34, (0, hx("#54485c")), (1, hx("#1e1922")))); c.arc(0, -252, 29, 0, 7); c.fill()
-    c.translate(190, 0)
-    for q in (-78, 84): c.set_source_rgba(*dk); c.arc(q, -36, 36, 0, 7); c.fill(); c.set_source_rgba(*hx("#8f95a8")); c.set_line_width(4); c.arc(q, -36, 21, 0, 7); c.stroke()
-    c.move_to(-100, -70); c.curve_to(-60, -112, 0, -100, 30, -74); c.curve_to(50, -70, 58, -130, 78, -146); c.line_to(98, -132); c.curve_to(94, -86, 92, -64, 64, -40); c.line_to(-40, -36); c.close_path()
-    c.set_source(lg(-90, -120, 60, -30, (0, hx("#f4f1ea")), (.6, hx("#a9b2c6")), (1, hx("#4d566e")))); c.fill()
-    rect(c, -112, -186, 78, 78, lg(-112, 0, -34, 0, (0, hx("#46c27f")), (1, hx("#1c6d49")))); rect(c, -112, -154, 78, 9, hx("#f3efcf"))
-    rect(c, -34, -112, 60, 16, hx("#241d24")); c.set_source_rgba(*hx("#fff3cc")); c.arc(96, -122, 10, 0, 7); c.fill(); c.set_source_rgba(*dk); c.set_line_width(7); c.move_to(78, -146); c.line_to(64, -166); c.stroke()
-    c.restore()
+    if rider:
+        c.save(); c.translate(1010, 900); dk = hx("#12131c")
+        c.save(); c.scale(1, .16); c.set_source_rgba(0, 0, 0, .5); c.arc(60, 0, 190, 0, 7); c.fill(); c.restore()
+        for sx in (-1, 1): poly(c, [(sx * 4, -104), (sx * 30, -104), (sx * 27, 0), (sx * 7, 0)], hx("#55608a"))
+        poly(c, [(-36, -214), (36, -214), (42, -96), (-42, -96)], lg(-40, 0, 40, 0, (0, hx("#4fce8b")), (.4, hx("#2f9a62")), (1, hx("#155038"))))
+        rect(c, -40, -150, 80, 10, hx("#f3efcf"))
+        c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(20)
+        for sx in (-1, 1): c.set_source_rgba(*(hx("#3fb87a") if sx < 0 else hx("#1b6446"))); c.move_to(sx * 38, -202); c.line_to(sx * 52, -120); c.stroke(); c.set_source_rgba(*hx("#c98f68")); c.arc(sx * 53, -108, 10, 0, 7); c.fill()
+        rect(c, -9, -232, 18, 22, hx("#b27a55")); c.set_source(rg(-10, -258, 2, 34, (0, hx("#54485c")), (1, hx("#1e1922")))); c.arc(0, -252, 29, 0, 7); c.fill()
+        c.translate(190, 0)
+        for q in (-78, 84): c.set_source_rgba(*dk); c.arc(q, -36, 36, 0, 7); c.fill(); c.set_source_rgba(*hx("#8f95a8")); c.set_line_width(4); c.arc(q, -36, 21, 0, 7); c.stroke()
+        c.move_to(-100, -70); c.curve_to(-60, -112, 0, -100, 30, -74); c.curve_to(50, -70, 58, -130, 78, -146); c.line_to(98, -132); c.curve_to(94, -86, 92, -64, 64, -40); c.line_to(-40, -36); c.close_path()
+        c.set_source(lg(-90, -120, 60, -30, (0, hx("#f4f1ea")), (.6, hx("#a9b2c6")), (1, hx("#4d566e")))); c.fill()
+        rect(c, -112, -186, 78, 78, lg(-112, 0, -34, 0, (0, hx("#46c27f")), (1, hx("#1c6d49")))); rect(c, -112, -154, 78, 9, hx("#f3efcf"))
+        rect(c, -34, -112, 60, 16, hx("#241d24")); c.set_source_rgba(*hx("#fff3cc")); c.arc(96, -122, 10, 0, 7); c.fill(); c.set_source_rgba(*dk); c.set_line_width(7); c.move_to(78, -146); c.line_to(64, -166); c.stroke()
+        c.restore()
     p = over(p, arr(s))
     text(p, "อันตราย ห้ามเข้า", 765, 750, 25, "#2a1a10")
     lights = [(key[0], key[1], 330, L["warm"], .8), (1040, 306, 430, L["warm"], .55), (1040, 860, 420, L["warm"], .22), (1300, 780, 230, "#fff0c0", .4)]
