@@ -12,7 +12,7 @@ SUB_COLOR, SUB_PHRASES, SUB_TOP, SUB_SIZE = (1, 1, 1, 1), True, 960, 42    # เ
 SUB_STROKE, SUB_SHADOW = None, 1.0
 SUB_EDGE = ((5, .10), (3, .22))
 BG = (.02, .02, .04, 1)
-AMBIENCE = {"rain": 0.013, "drone": 0.09}
+AMBIENCE = None      # เจ้าของช่องสั่ง: มีแต่คำพูด ไม่มีเสียงประกอบ/เสียงช็อต
 _names = ["hook", "ta", "night1", "night2", "night3", "beer", "slip", "night4", "radio", "dark", "truth", "bye", "home", "cliff"]
 CAMERA = {n: "still" for n in _names}
 TRANSITIONS = {n: "fade" for n in _names}
@@ -62,28 +62,26 @@ def s_hook(g, t, L, d):
                     g.text("+1 บาท", 0, 0, 96, "kanit", hx("#ffd27a"), stroke=9, stroke_color=(.02, .05, .08, .9))
             rain(g, t, .6)
 
-    def b(g, t, lt, D):          # มุมสูงจากบนหัว: ก้มมองเหรียญ
-        z, _, _ = cam(lt, 1.15, 1.32)
-        bg(g, "floor", z, 960, 540, dim=.1, rot=2 * u_(lt))
+    def b(g, t, lt, D):          # ใกล้ ระดับสายตา: หยิบเหรียญขึ้นมาดู น้ำหยดติ๋ง ๆ
+        z, _, _ = cam(lt, 1.6, 1.7)
+        bg(g, "pump", z, 1000, 520, True, .1)
+        s, X, Y = 1.5, 700, 440
+        r = move(lt, (0, 120, 330), (.9, 196, 196), (9, 196, 196))
+        cx, cy = X + r[0] * s + 20, Y + r[1] * s - 78
+        N.fig(g, rp(TA, turn=.4, gx=.75, gy=.5, mood="worry"), X, Y, s, t, l=(-118, 452), r=r, hr="grip", tilt=2, held=lambda c: coin(c, r[0] + 13, r[1] - 46, 36), **TEAL)
+        beam(g, cx, cy, 260, (.6, 1, .95), .35)
         c = g.c
-        c.save()
-        c.translate(CX, CY)
-        c.scale(z / 1.2, z / 1.2)
-        c.translate(-CX, -CY)
-        c.save()
-        c.translate(1230, 470)
-        rr(c, -230, -150, 460, 320, 26, (0, 0, 0, .4))
-        rr(c, -240, -170, 460, 320, 26, lg(-240, -170, 220, 150, (0, hx("#ff9a5c")), (1, hx("#9a3d2c"))))
-        rr(c, -205, -90, 390, 200, 22, hx("#181b23"))
-        rr(c, -190, -76, 360, 172, 18, lg(0, -76, 0, 96, (0, hx("#07080c")), (1, hx("#454b5b"))))
-        c.restore()
-        coin(c, 1220, 480, 58)
         for i in range(3):       # หยดน้ำไหลจากเหรียญ
-            u = (t * .5 + i * .33) % 1
-            ell(c, 1200 + i * 20, 535 + 46 * u, 6 * (1 - u * .4), 8, (.8, .96, 1, .8 * (1 - u)))
-        N.top(g, TA, 690 + 26 * e_io(u_(lt, 2)), 470, 1.9, -90, t, prop=lambda c: None, warm=(1, .75, .5), cool=(.45, .95, 1), tint=(.8, .92, .95))
-        c.restore()
-        beam(g, 1260, 470, 320, (.6, 1, .95), .3)
+            u = (t * .6 + i * .33) % 1
+            ell(c, cx - 14 + i * 14, cy + 60 + 190 * u * u, 5, 8, (.8, .96, 1, .85 * (1 - u)))
+        k = S1(lt, 1.2, .6)      # ภาพขยายเหรียญ
+        if k > .03:
+            with g.at(1500, 480, k):
+                coin(c, 0, 0, 170)
+                g.text("1", 0, 6, 190, "kanit", hx("#6d7688"))
+                for i in range(3):
+                    u = (t * .5 + i * .33) % 1
+                    ell(c, -60 + i * 60, 175 + 110 * u * u, 9 * (1 - u * .4), 14, (.8, .96, 1, .85 * (1 - u)))
         rain(g, t, .4, 60)
     run(g, t, L, [a, b])
 
@@ -307,14 +305,14 @@ def s_night1(g, t, L, d):
         rain(g, t, .7)
         hud(g, 1, 1)
 
-    def e(g, t, lt, D):          # มุมสูง: พิงไม้กวาด หาว แล้วขำตัวเอง
-        z, x, y = cam(lt, 1.35, 1.25)
-        bg(g, "floor", z, 960, 540, True, rot=-4 + 2 * u_(lt))
+    def e(g, t, lt, D):          # เต็มตัว มุมต่ำ: พิงไม้กวาด หาว แล้วขำตัวเอง
+        z, x, y = cam(lt, 1.55, 1.45)
+        bg(g, "pump", z, 1000, 540, True)
         yw = e_io(u_(lt - .3, .5)) * (1 - e_io(u_(lt - 2.0, .5)))
-        l = move(lt, (.1, -30, 300), (.8, -26, 104), (1.9, -26, 104), (2.7, -30, 300))
+        l = move(lt, (.1, -60, 330), (.8, -26, 112), (1.9, -26, 112), (2.7, -60, 330))
         A, Bm = (92, 250), (104, 356)
-        N.fig(g, rp(TA, turn=-.1, gy=-.1, blink=.9 * yw, talk=.95 * yw, mood="smile" if lt > 2 else "calm"), 960, 400, 1.12, t, l=l, r=A, hl="rest", hr="grip", head=1.24, squash=.8,
-              tilt=-5 * yw + 2 * math.sin(lt * 9) * (lt > 2.4) * max(0, 1 - (lt - 2.4)), lean=2, held=lambda c: broom(c, A, Bm), shadow=.4, **NIGHT)
+        N.fig(g, rp(TA, turn=.1, gy=.1, blink=.9 * yw, talk=.95 * yw, mood="smile" if lt > 2 else "calm"), 900, 390, 1.15, t, l=l, r=A, hl="rest", hr="grip",
+              tilt=-5 * yw + 2 * math.sin(lt * 9) * (lt > 2.4) * max(0, 1 - (lt - 2.4)), lean=2, held=lambda c: broom(c, A, Bm), **NIGHT)
         rain(g, t, .4, 60)
         hud(g, 1, 1)
     run(g, t, L, [p, q_, a, b, c_, d_, e])

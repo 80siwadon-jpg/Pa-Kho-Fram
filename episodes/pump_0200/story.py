@@ -174,26 +174,23 @@ def monitor(g, t, x, y, k, lt, red=False):
 
 
 def night3(g, t, L, d):
-    def a(g, t, lt, D):          # มุมสูง: กางร่มเดินตรวจตู้กลางฝน ไฟกะพริบ
-        z, x, y = cam(lt, 1.35, 1.22)
-        bg(g, "floor", z, 960, 540, rot=-5 + 3 * u_(lt))
+    def a(g, t, lt, D):          # มุมต่ำ เต็มตัว: กางร่มเดินตรวจตู้กลางฝน ไฟกะพริบ
+        z = 1.3 + .06 * u_(lt)
+        bg(g, "pump", z, 900, 580)
         fl = .35 if (lt * 1.0) % 1.9 < .12 or 1.3 < lt % 2.7 < 1.4 else 0
         G = gait(lt * 4, .7)
-        X = 900 + 26 * lt
-        G["r"] = (104, 268 + 5 * math.sin(lt * 8))
-        N.fig(g, rp(TA, mood="worry", gy=-.1, gx=.4), X, 520, .9, t, head=1.24, squash=.78, hr="grip", shadow=.4, **G, **NIGHT)
+        X, Y, k = 520 + 34 * lt, 396, .58
+        hy = 262 + 4 * math.sin(lt * 8)
+        G["r"] = (96, hy)
         c = g.c
-        c.set_line_width(10)
-        c.set_source_rgba(*hx("#c9ccd4"))
-        c.move_to(X + 100, 520 + 222)
-        c.line_to(X + 60, 262)
-        c.stroke()
-        umbrella(c, X + 60, 268, .9)
-        for i in range(14):      # วงน้ำกระเพื่อม
+        hx0, hy0 = X + 96 * k, Y + hy * k
+        N.fig(g, rp(TA, mood="worry", turn=.35, gx=.6), X, Y, k, t, hr="grip", shadow=.4, held=lambda c: rr(c, 91, -250, 10, hy + 300, 4, hx("#c9ccd4")), **G, **NIGHT)
+        umbrella(c, hx0 - 26, Y - 96, .82)
+        for i in range(14):      # วงน้ำกระเพื่อมบนพื้น
             u = (t * 1.3 + i * .37) % 1
             c.save()
-            c.translate((i * 397) % 1900, (i * 233) % 900)
-            c.scale(1, .5)
+            c.translate((i * 397) % 1900, 885 + (i * 53) % 170)
+            c.scale(1, .28)
             c.arc(0, 0, 8 + 46 * u, 0, 7)
             c.restore()
             c.set_line_width(2)
@@ -381,16 +378,19 @@ def beer(g, t, L, d):
         z = 1.12 + .06 * u_(lt)
         bg(g, "pump", z, 700, 540)
         c = g.c
-        rr(c, 340, 742, 760, 30, 8, lg(0, 742, 0, 772, (0, hx("#c98f5e")), (1, hx("#7d4f33"))))
-        for x in (390, 1020):
-            rr(c, x, 770, 30, 110, 4, hx("#5a3a28"))
-        F = ((-52, 700), (52, 700))
-        for w, x, g_, sd in ((TA0, 560, .5, 0), (BEER, 880, -.5, 3)):
+        ky = .66
+        Y = 890 - ky * N.SIT_Y
+        sy = Y + 512 * ky
+        ell(c, 730, 890, 420, 20, (0, 0, .03, .35))
+        for x in (380, 1050):
+            rr(c, x, sy + 20, 30, 890 - sy - 22, 4, hx("#5a3a28"))
+        rr(c, 330, sy - 2, 800, 30, 8, lg(0, sy, 0, sy + 28, (0, hx("#c98f5e")), (1, hx("#7d4f33"))))
+        for w, x, g_, sd in ((TA0, 520, .5, 0), (BEER, 940, -.5, 3)):
             k = 1 if w is BEER else -1
             p = move(lt + (0 if k > 0 else 1.2), (0, 40 * k, 330), (.8, 26 * k, 200), (1.5, 26 * k, 200), (2.3, 40 * k, 330), (3.2, 40 * k, 330), (4, 26 * k, 200), (4.7, 40 * k, 330))
-            o = move(lt, (1.0, -80 * k, 400), (1.7, -160 * k, 280), (2.6, -80 * k, 400))
+            o = move(lt, (1.0, -112 * k, 440), (1.7, -190 * k, 290), (2.6, -112 * k, 440))
             kw = dict(l=o, r=p) if k > 0 else dict(l=p, r=o)
-            N.fig(g, rp(w, turn=g_ * .8, gx=g_, mood="smile"), x, 470, .62, t, feet=F, talk=(lt % 3 < 1.5) == (k > 0), seed=sd, hl="grip" if k < 0 else "open", hr="grip" if k > 0 else "open", held=lambda c, p=p: can(c, p[0], p[1]), **WARM)
+            N.fig(g, rp(w, turn=g_ * .8, gx=g_, mood="smile"), x, Y, ky, t, feet=N.Sit.at(-k), talk=(lt % 3 < 1.5) == (k > 0), seed=sd, hl="grip" if k < 0 else "open", hr="grip" if k > 0 else "open", held=lambda c, p=p: can(c, p[0], p[1]), **kw, **WARM)
         m = int(23 * 60 + 40 + min(139, 139 * u_(lt - .3, max(D - .8, 1))))
         k = pop(lt, .3)
         if k > .1:
@@ -460,21 +460,19 @@ def slip(g, t, L, d):
             N.fig(g, rp(w, turn=.4, gx=.7, mood="shock"), CX + (x - 960) * z, 590, .4 * z, t, l=(-100, 330), r=(100, 330), seed=sd, shadow=.4, **RED)
         hud(g, 4, 4)
 
-    def e(g, t, lt, D):          # มุมสูง: กดยกเลิกรัว ๆ
-        bg(g, "floor", 1.3, dim=.2, rot=4)
-        c = g.c
-        rr(c, 1010, 250, 520, 560, 30, lg(1010, 0, 1530, 0, (0, hx("#c24a38")), (1, hx("#5c1c20"))))
-        rr(c, 1050, 290, 440, 190, 16, hx("#15181f"))
-        rr(c, 1062, 302, 416, 166, 10, hx("#ff4a3d" if t % .5 < .3 else "#a8241e"))
-        g.text("ERROR", 1270, 386, 92, "kanit", (1, .93, .88, 1))
-        rr(c, 1080, 540, 200, 110, 18, hx("#ff6a5a"))
-        g.text("ยกเลิก", 1180, 595, 48, "kanit", (1, 1, 1, 1))
-        for i in range(3):
-            rr(c, 1310 + i * 58, 540, 46, 46, 8, hx("#e9ebf0"))
-            rr(c, 1310 + i * 58, 600, 46, 46, 8, hx("#e9ebf0"))
-        q = 16 * math.sin(lt * 15)
-        N.top(g, TA, 740 + 5 * math.sin(lt * 9), 600 + q * .3, 1.9, -90, t, prop=lambda c: None, **RED)
-        beam(g, 1270, 400, 560, (1, .2, .15), .4)
+    def e(g, t, lt, D):          # ครึ่งตัว: กดยกเลิกรัว ๆ จอแดง ERROR
+        bg(g, "pump_red", 1.6 + .04 * u_(lt), 1000, 520, True, .1)
+        k = 2.3
+        j = 3 * math.sin(lt * 40) * max(0, 1 - lt)
+        big_kiosk(g, 1290 + j, 1290, k, "off", t=t)
+        on = t % .5 < .3
+        g.text("ERROR", 1290 + j, 1290 - 478 * k, 88, "kanit", hx("#ff5a48" if on else "#8a2a22"))
+        beam(g, 1290, 1290 - 478 * k, 420, (1, .2, .15), .45 if on else .25)
+        kx, ky = 1290 - 49 * k, 1290 - 345 * k
+        s, X, Y = 1.18, 850, 420
+        q = max(0, math.sin(lt * 15))
+        r = ((kx - X) / s - 46 - 12 * q, (ky - Y) / s + 44 + 3 * q)
+        N.fig(g, rp(TA, turn=.4, gx=.6, mood="shock"), X, Y, s, t, l=(-104, 400), r=r, hr="point", lean=2, talk=lt < 1.8, **RED)
         hud(g, 4, 4)
 
     def f(g, t, lt, D):          # ข้ามไหล่ต้า: เบียร์คว้ากุญแจ วิ่งขึ้นรถ
@@ -510,27 +508,29 @@ def slip(g, t, L, d):
 
 
 # ================================================================ คืนที่ 5: พวงกุญแจ
-def stool(c, x, y, k=1.0):
+def stool(c, x, y, k=1.0, h=150):
+    """เก้าอี้พลาสติก: y = ผิวเบาะ, h = ความสูงถึงพื้น"""
     c.save()
     c.translate(x, y)
     c.scale(k, k)
-    for q in (-1, 1):
-        path(c, [(q * 70, 0), (q * 92, 170), (q * 66, 170), (q * 46, 0)])
-        c.set_source_rgba(*hx("#a8352c"))
+    for q, dy, col in ((-.62, -16, "#7e251f"), (.62, -16, "#7e251f"), (-1, 0, "#c2402f"), (1, 0, "#a8352c")):
+        path(c, [(q * 92, 6), (q * 112, h + dy), (q * 112 - 24 * (1 if q > 0 else -1), h + dy), (q * 92 - 34 * (1 if q > 0 else -1), 6)])
+        c.close_path()
+        c.set_source_rgba(*hx(col))
         c.fill()
-    rr(c, -96, -18, 192, 36, 12, lg(0, -18, 0, 18, (0, hx("#ff7a62")), (1, hx("#c2402f"))))
+    rr(c, -112, -4, 224, 34, 14, lg(0, -4, 0, 30, (0, hx("#ff7a62")), (1, hx("#c2402f"))))
     c.restore()
 
 
-SIT = dict(feet=((-58, 660), (58, 660)))
-
-
 def night4(g, t, L, d):
-    def a(g, t, lt, D):          # มุมต่ำ: นั่งเก้าอี้เฝ้าห่าง ๆ
+    def a(g, t, lt, D):          # ไกล: นั่งเก้าอี้เฝ้าห่าง ๆ มือวางบนเข่า
         z = 1.2 + .05 * u_(lt)
         bg(g, "pump", z, 960, 530)
-        stool(g.c, 470, 760, .95)
-        N.fig(g, rp(TA, turn=.4, gx=.7, mood="worry"), 470, 420, .74, t, l=(-52, 410), r=(52, 410), **SIT, **NIGHT)
+        k, X, gy = .78, 400, 888
+        Y = gy - k * N.SIT_Y
+        ell(g.c, X + 40, gy, 170, 22, (0, 0, .03, .4))
+        stool(g.c, X - 4, Y + 512 * k, k, (N.SIT_Y - 512))
+        N.fig(g, rp(TA, turn=.45, gx=.8, mood="worry"), X, Y, k, t, l=(58, 452), r=(150, 446), lean=2, feet=N.Sit.at(1), **NIGHT)
         g.c.set_dash([18, 16])
         g.c.set_line_width(4)
         g.c.set_source_rgba(1, .85, .5, .6 * S1(lt, 1.2))
@@ -598,13 +598,15 @@ def night4(g, t, L, d):
         N.ots(g, TA, 270, 680, 1.6, t, l="hide", r="hide", **DARKF)
         hud(g, 5, 5)
 
-    def e(g, t, lt, D):          # ไกล: ทรุดนั่งข้างตู้ กลางฝน
-        z = 1.3 - .12 * u_(lt)
-        bg(g, "pump", z, 960, 580)
-        k = S1(lt, .3, 1.0)
-        F = 850 - 330 * k
-        N.fig(g, rp(TA, gy=.9, mood="sad"), CX - 190 * z, 470 + 125 * k, .46 * z, t, l=(-30, 330), r=(34, 320), hl="grip", hr="grip", tilt=8 * k, talk=1.0 < lt < D - .4, feet=((-60 - 30 * k, F), (60 + 30 * k, F)), held=lambda c: bear(c, 4, 330, .5), **NIGHT)
-        beam(g, CX - 190 * z, 680, 300, (1, .8, .5), .25)
+    def e(g, t, lt, D):          # ไกล: นั่งพื้นชันเข่า หลังพิงตู้ กลางฝน ก้มมองพวงกุญแจ
+        z = 1.42 - .1 * u_(lt)
+        bg(g, "pump", z, 900, 610)
+        k, gy = .5 * z, 540 + (888 - 610) * z
+        X, Y = CX - 88 * z, gy - 512 * k
+        ell(g.c, X - 60, gy + 4, 210, 24, (0, 0, .03, .45))
+        N.fig(g, rp(TA, turn=-.35, gx=-.5, gy=.9, mood="sad"), X, Y, k, t, l=(-122, 316), r=(-66, 330), hl="grip", hr="grip", tilt=-7 * S1(lt, .2, 1.2), lean=3,
+              talk=1.0 < lt < D - .4, feet=N.Sit.at(-1, True), held=lambda c: bear(c, -98, 334, .66), **NIGHT)
+        beam(g, X - 40, Y + 330 * k, 300, (1, .8, .5), .25)
         rain(g, t, 1.7, 250)
         hud(g, 5, 5)
 
@@ -737,12 +739,19 @@ def dark(g, t, L, d):
         fog(g, t, 850, 1 if off else 0)
         hud(g, 6, 6)
 
-    def b(g, t, lt, D):          # มุมสูง: เงายาวทอดบนพื้น แล้วร่างเดินออกมา
-        bg(g, "floor", 1.2, dim=.35, rot=-4)
+    def b(g, t, lt, D):          # มุมต่ำ ระดับพื้น: เงายาวทาบมาก่อน แล้วร่างเดินออกจากมุมมืด
+        z = 1.45 + .06 * u_(lt)
+        bg(g, "pump_off", z, 1080, 600, dim=.1)
         k = u_(lt, max(D, 3))
-        shadow_man(g.c, 1330 - 330 * k, 520, 1.1, .75, 1.0)
-        N.fig(g, rp(SHADE, turn=-.3), 1560 - 330 * k, 430, .82, t, head=1.2, squash=.8, shadow=.4, tint=(.12, .2, .18), rk=1.7, warm=(.4, 1, .65), cool=(.4, 1, .65), **gait(lt * 3, .5))
-        N.fig(g, rp(TA, turn=.4, gx=.7, gy=-.2, mood="shock"), 430, 470, .8, t, head=1.22, squash=.8, shadow=.4, l=(-90, 330), r=(80, 320), **dict(GDARK, tint=(.5, .7, .62)))
+        c = g.c
+        X = 1560 - 250 * e_io(k)
+        c.save()                 # เงาทอดบนพื้นไปหาต้า
+        c.translate(X - 40, 905)
+        c.transform(__import__("cairo").Matrix(.7, 0, 1.15, -.11, 0, 0))
+        shadow_man(c, 0, -330, 1.0, .8, 1.0)
+        c.restore()
+        N.fig(g, rp(SHADE, turn=-.35, gx=-.4), X, 360, .64, t, shadow=.5, alpha=S1(lt, .1, .9), tint=(.2, .32, .28), rk=1.7, warm=(.4, 1, .65), cool=(.4, 1, .65), **gait(lt * 3, .5))
+        N.fig(g, rp(TA, turn=.4, gx=.7, mood="shock"), 400, 380, .62, t, shadow=.4, l=(-90, 340), r=(90, 330), **dict(GDARK, tint=(.5, .7, .62)))
         fog(g, t, 900)
         hud(g, 6, 6)
 
@@ -885,15 +894,21 @@ def truth(g, t, L, d):
         clue(g, lt, 3, 1620, 800, 2.6, True)
         hud(g, 6, 7, lt, None, SOL[3] if lt > 2.6 else SOL[2])
 
-    def d_(g, t, lt, D):         # มุมสูง: ลุงวางพวงกุญแจในมือต้า
-        bg(g, "floor", 1.25, dim=.25, rot=3)
-        N.top(g, TA, 560, 500, 1.6, -90, t, prop=lambda c: None, **GREEN)
-        N.top(g, UNCLE, 1380, 500, 1.6, 90, t, prop=lambda c: None, **UG)
-        k = S1(lt, .8, 1.4)
-        beam(g, 960, 500, 430, (1, .85, .5), .55)
-        with g.at(1090 - 230 * k, 505, 1, -90 + 90 * k):
-            bear(g.c, 0, 30, .78)
-        clue(g, lt, 4, 970, 220, 2.4, True)
+    def d_(g, t, lt, D):         # 2 คนระดับสายตา: ลุงวางพวงกุญแจในมือต้า
+        z = 1.55 + .06 * u_(lt)
+        bg(g, "pump_off", z, 900, 540, True, .1)
+        k = S1(lt, .6, 1.4)
+        sc = 1.12
+        Xt, Xu, Y = 600, 1300, 400
+        Px, Py = 948, 742        # จุดรับของ (จอ)
+        q = move(lt, (.3, 118, 440), (1.4, (Px - 34 - Xt) / sc, (Py - Y) / sc), (9, (Px - 34 - Xt) / sc, (Py - Y) / sc))
+        ux = 1180 + (Px + 20 - 1180) * k
+        uy = 700 - 60 * math.sin(math.pi * k) + (Py - 92 - 700) * k
+        p = ((ux - Xu) / sc, (uy - Y) / sc)
+        N.fig(g, rp(TA, turn=.4, gx=.6, gy=.5, mood="sad"), Xt, Y, sc, t, l=(-118, 452), r=q, hr="open", **GREEN)
+        N.fig(g, rp(UNCLE, turn=-.35, gx=-.5, gy=.4), Xu, Y, sc, t, l=p, r=(118, 452), hl="grip", talk=lt < D - .3, seed=2, held=lambda c: bear(c, p[0], p[1] + 68, .52), **UG)
+        beam(g, Px, Py, 300, (1, .85, .5), .5 * k)
+        clue(g, lt, 4, 970, 250, 2.4, True)
         hud(g, 6, 7, lt, None, SOL[4] if lt > 2.4 else SOL[3])
 
     def e(g, t, lt, D):          # ไกล: ย้อนภาพคนขับหลับในรถ ซอยยามเช้า

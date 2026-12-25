@@ -225,7 +225,46 @@ def back_head(c, w):
         c.fill()
 
 
+class Sit(tuple):
+    """ท่านั่งเฉียง 3/4: d = ทิศที่หันเข่า (1 ขวา, -1 ซ้าย) · floor=True นั่งพื้นชันเข่า (ก้นอยู่ y=512 ของตัว)
+    เก้าอี้: เบาะ y=512 พื้น y=SIT_Y -> ใช้เป็น feet=Sit.at(d)"""
+    @classmethod
+    def at(cls, d=1, floor=False):
+        o = cls(((0, 512 if floor else SIT_Y),) * 2)
+        o.d, o.floor = d, floor
+        return o
+
+
+SIT_Y = 706
+_seat = []
+
+
+def sit_legs(c, w, f, sh):
+    d = f.d
+    pant = {"vest": hx("#46506e"), "uniform": hx("#40507c")}.get(w.wear, hx("#5a4c42"))
+    for near in (0, 1):             # ขาไกลก่อน ขาใกล้ทับ
+        q = pant if near else mul(pant, .74)
+        hx_ = d * (-44 if near else 40)
+        if f.floor:
+            hip, kn, ft = (hx_, 474), (hx_ + d * 132, 366 if near else 352), (hx_ + d * (178 if near else 196), 486)
+        else:
+            hip, kn, ft = (hx_, 474), (hx_ + d * 138, 494 if near else 482), (hx_ + d * (134 if near else 160), 676 if near else 662)
+        limb(c, hip, kn, 98 if near else 90, 82 if near else 76, q)
+        limb(c, kn, ft, 80 if near else 74, 58, q)
+        x, y = ft[0], ft[1] + 6    # รองเท้าหันตามเข่า ส้นอยู่ใต้หน้าแข้ง
+        path(c, [(x - d * 34, y - 12), (x - d * 42, y + 26), (x + d * 78, y + 26), (x + d * 80, y + 2, x + d * 44, y - 6, x + d * 30, y - 16)])
+        c.close_path()
+        c.set_source(lg(0, y - 16, 0, y + 26, (0, hx("#f2ece4" if near else "#c9c2be")), (1, hx("#9c94a0"))))
+        c.fill()
+
+
 def torso(c, w, sh):
+    _torso_all(c, w, sh)
+    if _seat:                       # ต้นขาอยู่หน้าชายเสื้อ
+        sit_legs(c, w, _seat.pop(), sh)
+
+
+def _torso_all(c, w, sh):
     _torso(c, replace(w, wear="tee") if w.wear in ("uniform", "rain", "kid") else w, sh)
     if w.wear == "uniform":         # โปโลพนักงานปั๊ม: ปกครีม แถบส้ม กระเป๋า ป้ายชื่อ
         for sx in (-1, 1):
@@ -272,6 +311,9 @@ def torso(c, w, sh):
 
 
 def legs(c, w, feet, sh):
+    if isinstance(feet, Sit):
+        _seat[:] = [feet]
+        return
     if w.wear == "uniform":
         _legs(c, replace(w, wear="school", cloth=w.cloth), feet, sh)
         return
