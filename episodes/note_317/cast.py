@@ -284,6 +284,114 @@ def life(w, t, seed=0, talk=False):
     return replace(w, blink=max(w.blink, min(1, b)), talk=max(w.talk, .75 * max(0, math.sin(t * 11 + math.sin(t * 5))) if talk else 0))
 
 
+# ---------------------------------------------------------------- แขนแบบธรรมชาติ
+def elbow(s, t, sx, l1=146, l2=138, cap=62):
+    """ศอกตกลงล่างและกางออกเล็กน้อยเสมอ เปลี่ยนต่อเนื่อง (ไม่กระโดด) · มือเข้าใกล้ตัว = แขนหดตามมุมมอง ไม่กางเป็นมุมแหลม"""
+    dx, dy = t[0] - s[0], t[1] - s[1]
+    d = math.hypot(dx, dy) or 1e-3
+    k = min(1.0, (l1 + l2 - 2) / d)
+    t = (s[0] + dx * k, s[1] + dy * k)
+    d *= k
+    a = l1 / (l1 + l2)
+    h = math.sqrt(max(0.0, l1 * l1 - (d * a) ** 2))
+    h = cap * (1 - math.exp(-h / cap))
+    ux, uy = dx * k / d, dy * k / d
+    px, py = sx * .55, .84                      # ทิศที่ศอกอยากไป
+    q = px * ux + py * uy
+    px, py = px - q * ux, py - q * uy
+    n = math.hypot(px, py)
+    m = h * n / (n + .12) / (n or 1)
+    return (s[0] + dx * k * a + px * m, s[1] + dy * k * a + py * m), t
+
+
+def arm_line(s, e, t, n=9):
+    """เส้นกลางแขน: ตรง-โค้งที่ศอก-ตรง คืนจุดเรียงไหล่->ข้อมือ (จุดกลาง = ศอก)"""
+    mx = lambda a, b, k: (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
+    p, q = mx(s, e, .5), mx(e, t, .5)
+    out = [mx(s, p, i / n) for i in range(n)]
+    for i in range(2 * n):
+        u = i / (2 * n)
+        out.append(mx(mx(p, e, u), mx(e, q, u), u))
+    return out + [mx(q, t, i / n) for i in range(n + 1)]
+
+
+def arm_shape(c, pts, u0, u1, wd, col):
+    """แขน/แขนเสื้อชิ้นเดียวเรียวต่อเนื่อง ไล่เงาตามทิศแสงด้วย mesh (ไม่มีรอยต่อที่ศอก)"""
+    n = len(pts) - 1
+    i1 = max(2, round(u1 * n))
+    P = pts[round(u0 * n):i1 + 1]
+    N, R = [], []
+    for i, p in enumerate(P):
+        a, b = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        m = math.hypot(dx, dy) or 1
+        N.append((-dy / m, dx / m))
+        R.append(wd((round(u0 * n) + i) / n) / 2)
+    sh = lambda nx, ny: mul(col, .9 - .24 * (nx * .7 + ny * .5), (1, .97, 1))
+    ms = cairo.MeshPattern()
+    for i in range(len(P) - 1):
+        for sg in (-1, 1):
+            o = [(P[j][0] + sg * N[j][0] * R[j] * 1.25, P[j][1] + sg * N[j][1] * R[j] * 1.25) for j in (i, i + 1)]
+            k = [sh(sg * N[j][0], sg * N[j][1]) for j in (i, i + 1)]
+            ms.begin_patch()
+            ms.move_to(*P[i])
+            ms.line_to(*o[0])
+            ms.line_to(*o[1])
+            ms.line_to(*P[i + 1])
+            for z, cc in enumerate((col, k[0], k[1], col)):
+                ms.set_corner_color_rgb(z, *cc[:3])
+            ms.end_patch()
+    L = [(p[0] + v[0] * r, p[1] + v[1] * r) for p, v, r in zip(P, N, R)]
+    Q = [(p[0] - v[0] * r, p[1] - v[1] * r) for p, v, r in zip(P, N, R)]
+
+    def outline():
+        c.new_path()
+        th = math.atan2(N[0][1], N[0][0])
+        c.arc(P[0][0], P[0][1], R[0], th, th + math.pi)
+        for q in Q:
+            c.line_to(*q)
+        th = math.atan2(N[-1][1], N[-1][0])
+        ex, ey = P[-1]
+        tx, ty = N[-1][1], -N[-1][0]
+        c.curve_to(Q[-1][0] + tx * 7, Q[-1][1] + ty * 7, L[-1][0] + tx * 7, L[-1][1] + ty * 7, *L[-1])
+        for q in reversed(L):
+            c.line_to(*q)
+        c.close_path()
+    outline()
+    c.set_source_rgba(*mul(col, .93))            # รองหัวไหล่/ปลายที่ mesh ไม่ถึง
+    c.fill()
+    outline()
+    c.set_source(ms)
+    c.fill()
+
+
+def move(t, *keys, lag=.09):
+    """คีย์ท่ามือ [(เวลา, x, y), ...] -> (x, y, ข้อมือ) : เร่ง-ผ่อนนุ่ม เดินทางเป็นเส้นโค้ง เลยนิดแล้วคืนตัว ข้อมือตามหลัง"""
+    def at(q):
+        if q <= keys[0][0]:
+            return keys[0][1:3]
+        for a, b in zip(keys, keys[1:]):
+            if q < b[0]:
+                u = (q - a[0]) / (b[0] - a[0])
+                k = u * u * u * (u * (6 * u - 15) + 10)
+                k += .05 * math.sin(math.pi * u) * math.sin(math.pi * u * u) * u
+                dx, dy = b[1] - a[1], b[2] - a[2]
+                arc = .13 * math.sin(math.pi * k)
+                sg = 1 if a[1] >= 0 else -1
+                return a[1] + dx * k + sg * abs(dy) * arc, a[2] + dy * k + abs(dx) * arc * .6
+        return keys[-1][1:3]
+    p, o = at(t), at(t - lag)
+    return p[0], p[1], max(-.5, min(.5, (p[0] - o[0]) * .008 * (1 if p[1] > 330 else -1)))
+
+
+def gait(p, amp=1.0):
+    """เดินมุมหน้า/หลัง: คืน dict มือ+เท้า แขนแกว่งสลับขา ศอกงอเมื่อแขนมาข้างหน้า (p = เฟสก้าว เรเดียน)"""
+    s, q = math.sin(p), math.sin(p - .35)
+    f, b = max(0, q), max(0, -q)
+    return dict(l=(-132 + 34 * f * amp - 8 * b, 462 - 74 * f * amp, .18 * q), r=(132 - 34 * b * amp + 8 * f, 462 - 74 * b * amp, .18 * q),
+                feet=((-46, 850 - 40 * amp * max(0, -s)), (46, 850 - 40 * amp * max(0, s))))
+
+
 def fig(g, w, x, y, sc=1.0, t=0.0, l=None, r=None, hl="rest", hr="rest", tilt=0.0, seed=0, talk=False, body=True, feet=None,
         back=False, head=1.0, squash=1.0, lean=0.0, warm=(1, .75, .45), cool=(.35, .7, 1), tint=(1, 1, 1), rk=1.0, alpha=1.0,
         fade=None, held=None, flip=False, shadow=0.0):
@@ -346,18 +454,22 @@ def fig(g, w, x, y, sc=1.0, t=0.0, l=None, r=None, hl="rest", hr="rest", tilt=0.
             if tg == "hide":
                 continue
             s = (sx * sh * .86, 130 + (68) * squash + br)
-            e, tp = max((ik(s, tg, 146, 138, b) for b in (-1, 1)), key=lambda q: q[0][1] + .6 * sx * q[0][0])
-            limb(c, e, tp, 45, 33, w.skin)
-            if sl <= 1:
-                limb(c, s, e, 60, 46, w.skin)
-                q = (s[0] + (e[0] - s[0]) * sl, s[1] + (e[1] - s[1]) * sl)
-                limb(c, s, q, 72, 68, arm)
+            tw = tg[2] if len(tg) > 2 else 0.0       # ข้อมือตามหลัง (จาก move())
+            sw = .0 if kd in ("grip", "thumb") else 1.0
+            tg = (tg[0] + sw * 3 * math.sin(t * 1.3 + seed + sx), tg[1] + br * 1.2)
+            s = (s[0], s[1] - 15 * min(1, max(0, (250 - tg[1]) / 200)))      # ยกมือสูง = ไหล่ยกตาม
+            e, tp = elbow(s, tg, sx)
+            pts = arm_line(s, e, tp)
+            bare = sl <= 1
+            arm_shape(c, pts, 0, 1, lambda u: 58 - 12 * u - 14 * u * u + 5 * math.sin(math.pi * min(1, max(0, (u - .45) / .5))), w.skin)
+            if bare:
+                arm_shape(c, pts, 0, .5 * sl, lambda u: 70 - 10 * u, arm)
             else:
-                k = min(1, sl - 1)
-                q = (e[0] + (tp[0] - e[0]) * k, e[1] + (tp[1] - e[1]) * k)
-                limb(c, e, q, 60, 54 - 6 * k, arm)
-                limb(c, s, e, 70, 60, arm)
-            a = math.atan2(tp[1] - e[1], tp[0] - e[0]) - math.pi / 2
+                arm_shape(c, pts, 0, min(.985, .5 * sl), lambda u: 68 - 20 * u + 4 * max(0, u - .8) * 5, arm)
+            a = math.atan2(tp[1] - pts[-4][1], tp[0] - pts[-4][0]) - math.pi / 2
+            if kd == "rest":
+                a *= .55
+            a += tw
             hand(c, tp[0] + math.cos(a + math.pi / 2) * 14, tp[1] + math.sin(a + math.pi / 2) * 14, a, kd, w.skin, sx)
     _paint(g, draw, warm, cool, tint, rk, alpha, fade, (x - 430 * sc, y - 250 * sc, 860 * sc, 1160 * sc * max(1, squash)))
 
