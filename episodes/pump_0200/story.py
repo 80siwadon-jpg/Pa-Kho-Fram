@@ -582,7 +582,7 @@ def night4(g, t, L, d):
         hud(g, 5, 5 if lt > 2.4 else 4, lt, 2.4)
 
     def d_(g, t, lt, D):         # ภาพสะท้อนในกระจก
-        bg(g, "room_n", 1.5, 1400, 420, True, .35)
+        bg(g, "room_x", 1.5, 1400, 420, True, .35)
         c = g.c
         rr(c, 560, 130, 860, 740, 16, hx("#6d8fa8"))
         c.save()
@@ -669,7 +669,7 @@ def notes(g, t, x, y, col=(1, .85, .5), dx=1):
 def radio(g, t, L, d):
     def a(g, t, lt, D):          # มุมต่ำ: วิทยุบนชั้นสูง ไฟติดเอง
         z = 2.0 + .2 * u_(lt)
-        bg(g, "room_n", z, 640, 330, rot=-3)
+        bg(g, "room_x", z, 640, 330, rot=-3)
         f = 1 if lt > 1.6 else (.6 if lt % .4 < .14 and lt > .9 else 0)
         c = g.c
         if f < 1:
@@ -682,14 +682,14 @@ def radio(g, t, L, d):
         hud(g, 6, 5)
 
     def b(g, t, lt, D):          # ใกล้มาก: เอียงหูฟัง
-        bg(g, "room_n", 1.8 + .05 * lt, 700, 400, True, .25)
+        bg(g, "room_x", 1.8 + .05 * lt, 700, 400, True, .25)
         N.fig(g, rp(TA, turn=-.5, gx=-.7, gy=-.3, mood="worry", blink=max(0, 1 - abs(lt - 2.2) / .3)), 1080, 480, 3.0 + .06 * lt, t, body=False, l="hide", r="hide", tilt=-7, rk=.9, **dict(NIGHT, warm=(1, .8, .5)))
         notes(g, t, 180, 420)
         beam(g, 0, 400, 900, (1, .8, .45), .35)
         hud(g, 6, 5)
 
     def c_(g, t, lt, D):         # ครึ่งตัว + ความทรงจำเด็กกำลังพูดใส่โทรศัพท์
-        bg(g, "room_n", 1.35, 720, 470, True, .2)
+        bg(g, "room_x", 1.35, 720, 470, True, .2)
         N.fig(g, rp(TA, turn=.3, gx=.3, gy=.3, mood="sad"), 540, 400, 1.3, t, l=(-24, 336), r=(40, 322), hl="grip", hr="grip", tilt=4, held=lambda c: bear(c, 8, 330, .55), **dict(NIGHT, warm=(1, .8, .5)))
         k = S1(lt, .2, .9)
         c = g.c
@@ -708,7 +708,7 @@ def radio(g, t, L, d):
         clue(g, lt, 5, 1360, 830, 1.8)
         hud(g, 6, 6 if lt > 1.8 else 5, lt, 1.8)
 
-    e_ = ecu(rp(TA, mood="sad"), "room_n", (1, .8, .45), (-.4, 0), 0, tears=1)
+    e_ = ecu(rp(TA, mood="sad"), "room_x", (1, .8, .45), (-.4, 0), 0, tears=1)
 
     def d_(g, t, lt, D):         # ใกล้มาก: นิ่งงัน น้ำตาคลอ
         e_(g, t, lt, D)
@@ -854,17 +854,17 @@ def truth(g, t, L, d):
 
     def b2(g, t, lt, D):         # ภาพความหลัง: ห้องพัก เก้าอี้ว่าง เสื้อกันฝนแขวนนิ่ง
         z = 1.2 + .1 * u_(lt, 6)
-        bg(g, "room_n", z, 900, 520, dim=.08)
+        bg(g, "room_x", z, 900, 520, dim=.08)
         w = S1(lt, .2, 1)
         with g.alpha(.92 * w):
             N.fig(g, rp(UNCLE, turn=-.1, gx=0, gy=.2, blink=1 if .8 < lt < 2.4 else 0), 960, 400, .86, t, l=(-44, 350), r=(44, 356), talk=lt < D - .3, tilt=5 * (1 - S1(lt, 2.4)), seed=2, **dict(NIGHT, tint=(.8, .92, 1), warm=(1, .85, .5)))
-        g.c.set_source_surface(S.get("room_n"))
+        g.c.set_source_surface(S.get("room_x"))
         c = g.c                  # เคาน์เตอร์บังครึ่งล่าง (ลุงนั่งหลังเคาน์เตอร์)
         c.save()
         c.translate(CX, CY)
         c.scale(z, z)
         c.translate(-900, -520)
-        c.set_source_surface(S.get("room_n"))
+        c.set_source_surface(S.get("room_x"))
         c.rectangle(-200, 690, 2400, 500)
         c.fill()
         c.restore()
