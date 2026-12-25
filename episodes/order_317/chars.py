@@ -686,3 +686,13 @@ def set_hospital_old(g):
     glow(g, 1340, 420, 120, (0.7, 0.9, 1.0, 1), 0.4)   # หน้าต่างบานเดียวมีแสง
     fill_rect(c, 1300, 380, 100, 120, hexc("#a8c8d8"))
     fill_rect(c, -800, 840, W + 1600, 800, hexc("#1a1c1e"))
+
+
+_fp._people.POSES.update({
+    "phone_look": ((6, 2), (14, -128), "open", "fist"),   # ถือมือถือ/ของไว้หน้าอก ก้มมอง (มือขวาจอ)
+})
+
+
+def phone_card(g, x, y, sc, kind, k=1.0, t=0.0):
+    """จอมือถือลอยข้างตัวละคร (มุมมองบุคคลที่ 3 แบบคลิปต้นแบบ) — ไม่มีมือ"""
+    _fp.phone(g, x, y, sc, 0, phone_ui(kind, k, t), False)

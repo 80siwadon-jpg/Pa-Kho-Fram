@@ -152,20 +152,50 @@ def sub_band(g, top=720):
     g.c.fill()
 
 
-def phone_close(g, t, lt, kind, k=1.0, zoom=1.0, fx=0.0, fy=0.0, bgfn=None, rot=-4):
-    """มือถือเต็มจอ ซูมไปที่จุด (fx, fy) ในพิกัดจอมือถือ"""
+def phone_close(g, t, lt, kind, k=1.0, zoom=1.0, fx=0.0, fy=0.0, bgfn=None, rot=-4, mood="neutral", press=0.0):
+    """มุมมองบุคคลที่ 3: โอ๊ต (ครึ่งตัว) ก้มดูมือถือ + จอมือถือขยายลอยข้างตัว
+    zoom > 1 = ไฮไลต์บรรทัดที่ y=fy (พิกัดจอมือถือ) ด้วยกรอบเส้น (ไม่ทับตัวหนังสือ)"""
     (bgfn or night_sky)(g)
-    darken(g, 0.35)
-    sc = 2.0 * zoom
-    C.big_phone(g, CX + 80 - fx * sc, 440 - fy * sc, sc, kind, k, rot)
-    sub_band(g)
-    g.light = (CX, 300, (0.75, 0.9, 1.0), 0.45)
+    darken(g, 0.3)
+    call = kind == "call"
+    pose = "phone2" if call else "phone_look"
+    ox, oy, osc = 560, 1560, 1.45
+    if call:
+        pose = "phone"
+    P(g, ox, oy, C.OAT, osc, mood=mood, pose=pose, turn=-0.3 if call else 0.35, seed=1, look_at=(0.5, 0.0 if call else 0.7))
+    hx, hy = C.hand_xy(ox, oy, C.OAT, osc, pose, 1)
+    if call:
+        hx, hy = hx + 55, hy - 70
+    with g.at(hx - 6, hy - 40 if not call else hy - 30, 0.42, -8 if not call else 12):
+        _rr(g.c, -110, -220, 220, 440, 28)
+        _shade(g.c, hexc("#1d1f22"), 3, 0.1)
+        fill_rect(g.c, -96, -196, 192, 392, hexc("#bfe6ff") if not call else hexc("#1b2430"))
+    C.hand_blob(g, hx, hy, C.OAT.skin, 1.3 * osc, 0)
+    glow(g, hx, hy - 120, 360, (0.6, 0.85, 1.0, 1), 0.22)   # แสงจอส่องหน้า
+    kk = e_out(min(lt / 0.35, 1.0))
+    cx_, cy_, csc = 1330, 470, 1.72 * (0.85 + 0.15 * kk)
+    with g.alpha(kk):
+        C.phone_card(g, cx_, cy_, csc, kind, k, t)
+        if zoom > 1.05:   # กรอบไฮไลต์บรรทัดที่พูดถึง
+            y = cy_ + fy * csc
+            c = g.c
+            c.set_line_width(5)
+            c.set_source_rgba(0.95, 0.35, 0.25, 0.95)
+            _rr(c, cx_ - 92 * csc, y - 26 * csc, 184 * csc, 52 * csc, 10)
+            c.stroke()
+        if press > 0:   # นิ้วกดปุ่มรับงาน (วงคลื่น)
+            r = 30 + 60 * press
+            g.c.set_source_rgba(1, 1, 1, 0.6 * (1 - press))
+            g.c.set_line_width(5)
+            g.c.arc(cx_, cy_ + 162 * csc, r, 0, 2 * math.pi)
+            g.c.stroke()
+    g.light = (hx, hy - 150, (0.75, 0.9, 1.0), 0.5)
 
 
 # ================================================================ 1 hook
 def s_hook(g, t, L, d):
     def a(g, t, lt):   # ออเดอร์เด้งตอนตีสามสิบเจ็ด
-        phone_close(g, t, lt, "order", min(lt / 0.5, 1.0), 1.0 + 0.08 * slide(lt), 0, -10)
+        phone_close(g, t, lt, "order", min(lt / 0.5, 1.0), 1.0, 0, 0, road, mood="worry")
 
     def b(g, t, lt):   # ข้าวต้มกุ้งสองถ้วย ถ้วยเล็กไม่ใส่ผักชี
         table_top(g)
@@ -177,19 +207,17 @@ def s_hook(g, t, L, d):
         flat(g, 0.0, 1.0 + 0.1 * slide(lt), CX, 450)
         vignette(g, 0.6)
 
-    def d_(g, t, lt):   # แบงก์ไหม้ในมือ
-        night_sky(g)
-        glow(g, CX, 500, 700, (0.75, 0.85, 1.0, 1), 0.2)
-        with g.at(CX + 40, 520, 1.0, -8):
-            g.blob(0, 120, 300, 170, C.OAT.skin, 3, 2)   # ฝ่ามือ
-            for k in range(5):
-                C.burnt_note(g, -40 + k * 18, -30 + k * 14, 1.6, -6 + k * 4, 1.0)
-            C.hand_blob(g, -250, 30, C.OAT.skin, 3.0, 80)   # นิ้วโป้งกดแบงก์
-            C.smoke(g, 180, -80, t, 5, 0.3, 4, 60)
-        _rr(g.c, CX - 230, 720, 460, 600, 60)   # ข้อมือ/แขนเสื้อจากขอบล่าง
-        _shade(g.c, C.OAT.skin, 3, 0.25)
-        sub_band(g, 760)
-        g.light = (CX, 300, (0.75, 0.9, 1.0), 0.5)
+    def d_(g, t, lt):   # โอ๊ตยืนมองแบงก์ไหม้ในมือ หน้าแฟลต
+        flat(g, 0.0, 1.25, CX, 520)
+        darken(g, 0.2)
+        ox, oy, osc = 760, 1560, 1.45
+        P(g, ox, oy, C.OAT, osc, mood="worry", pose="phone_look", turn=0.3, seed=1, look_at=(0.4, 0.8))
+        hx, hy = C.hand_xy(ox, oy, C.OAT, osc, "phone_look", 1)
+        for k in range(3):
+            C.burnt_note(g, hx + 10 + k * 8, hy - 30 + k * 6, 0.55, -10 + k * 8, 1.0)
+        C.hand_blob(g, hx, hy, C.OAT.skin, 1.3 * osc, 0)
+        C.smoke(g, hx + 60, hy - 50, t, 4, 0.3, 4, 40)
+        g.light = (hx, hy - 200, (0.75, 0.9, 1.0), 0.5)
     run_shots(g, t, L, d, [a, b, c_, d_])
 
 
@@ -291,22 +319,16 @@ def s_order(g, t, L, d):
         phone_close(g, t, lt, "order", min(lt / 0.4, 1.0), 1.0, 0, 0, stall)
 
     def b(g, t, lt):
-        phone_close(g, t, lt, "order", 1.0, 1.9, -10, -60, stall)
+        phone_close(g, t, lt, "order", 1.0, 1.9, 0, -74, stall)
 
     def c_(g, t, lt):
-        phone_close(g, t, lt, "order", 1.0, 2.4, 0, 0, stall)
+        phone_close(g, t, lt, "order", 1.0, 2.4, 0, 13, stall)
 
     def d_(g, t, lt):
-        phone_close(g, t, lt, "order", 1.0, 2.6, -20, 78, stall)
+        phone_close(g, t, lt, "order", 1.0, 2.6, 0, 88, stall)
 
-    def e(g, t, lt):   # นิ้วกดรับงาน
-        phone_close(g, t, lt, "order", 1.0, 1.6, 0, 120, stall)
-        k = e_io(min(lt / 0.8, 1.0))
-        sc = 3.2
-        x, y = CX + 80, 440 - 120 * sc + 162 * sc
-        with g.at(x + 140 * (1 - k), y + 40 + 200 * (1 - k), 1.0, -25):
-            _rr(g.c, -38, -10, 76, 400, 36)
-            _shade(g.c, C.OAT.skin, 3, 0.25)
+    def e(g, t, lt):   # กดรับงาน
+        phone_close(g, t, lt, "order", 1.0, 1.0, 0, 0, stall, mood="smile", press=min(max(lt - 0.6, 0) / 0.6, 1.0))
 
     def f(g, t, lt):   # ป้าแดงตักข้าวต้มใส่ถุง
         stall(g, 1.3, 1000, 500)
