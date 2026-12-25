@@ -8,7 +8,7 @@ from multiprocessing import Pool
 from PIL import Image
 from gfx import Draw
 import pcast as N, psets as S
-sp = importlib.util.spec_from_file_location("kit317", os.path.join(B, "../note_317/scenes.py")); K = importlib.util.module_from_spec(sp); sp.loader.exec_module(K)
+_p = list(sys.path); sp = importlib.util.spec_from_file_location("kit317", os.path.join(B, "../note_317/scenes.py")); K = importlib.util.module_from_spec(sp); sp.loader.exec_module(K); sys.path[:] = _p
 from cast import ell, rr, limb, hand
 from heads import hx, lg, rg, mul, path
 TEAL = dict(tint=(.78, .9, .95), warm=(1, .75, .5), cool=(.45, .95, 1)); WARM = dict(tint=(1, .94, .87), warm=(1, .78, .42), cool=(1, .6, .35))

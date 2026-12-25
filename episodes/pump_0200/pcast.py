@@ -228,9 +228,6 @@ def arm_over(g, w, s, e, h, sc, kind="rest", ang=0.0, side=1, tint=(1, 1, 1), wa
     def draw(c):
         L = lambda p: (p[0] / sc, p[1] / sc)
         c.scale(sc, sc)
-        pts = C.arm_line(L(s), L(e), L(h))
-        C.arm_shape(c, pts, 0, 1, lambda u: 58 - 12 * u - 14 * u * u, w.skin)
-        k = C.SLEEVE[w.wear]
-        C.arm_shape(c, pts, 0, .5 * min(k, 1.95), lambda u: 70 - 12 * u, w.cloth)
+        C.arm(c, L(s), L(e), L(h), w.skin, w.cloth, C.SLEEVE[w.wear])
         C.hand(c, h[0] / sc, h[1] / sc, ang, kind, w.skin, side)
     C._paint(g, draw, warm, cool, tint, 1, 1, None)
