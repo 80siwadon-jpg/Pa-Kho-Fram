@@ -101,10 +101,10 @@ def s_ton(g, t, L, d):
             c = g.c
             if not low:          # ครึ่งตัว: หนีบมือถือกับไหล่ มือยังพิมพ์
                 bg(g, "room", 1.55 + .05 * u_(lt), 1000, 440, True)
-                l, r = typing(t, 78, 392)
+                l, r = typing(t, 78, 352)
                 fig(g, rp(TON, turn=-.15, gx=-.2, gy=.5), 900, 400, 1.36, t, l=l, r=r, tilt=15, held=lambda c: K.phone(c, 122, 70, .92, .2, True), **SCR)
-                rr(c, -60, 890, W + 120, 240, 0, lg(0, 890, 0, H, (0, hx("#6d5240")), (1, hx("#2a2230"))))
-                keyboard(c, 900, 940, .95)
+                rr(c, -60, 842, W + 120, 290, 0, lg(0, 842, 0, H, (0, hx("#6d5240")), (1, hx("#2a2230"))))
+                keyboard(c, 900, 885, .84)
                 with g.at(1470, 380, pop(lt, .15)):
                     path(c, [(-250, -60), (-330, 40, -330, 40, -236, 30)])
                     c.set_source_rgba(1, 1, 1, .95)
@@ -114,13 +114,13 @@ def s_ton(g, t, L, d):
                     g.text("กินข้าวยังลูก", 10, 20, 74, "kanit", hx("#2b2430"))
             else:                # มุมต่ำ: นิ้วรัวคีย์บอร์ดอยู่หน้ากล้อง
                 bg(g, "room", 1.7, 980, 300, True, .1, -2)
-                l, r = typing(t * 1.2, 92, 372)
+                l, r = typing(t * 1.2, 84, 338)
                 fig(g, rp(TON, turn=.15, gx=.4, gy=.3, mood="worry"), 960, 330, 1.42, t, l=l, r=r, head=.9, squash=1.06, tilt=12, talk=lt < D - .4,
                     held=lambda c: K.phone(c, 116, 84, .85, .2, True), **SCR)
-                rr(c, -60, 868, W + 120, 260, 0, lg(0, 868, 0, H, (0, hx("#7a5c46")), (1, hx("#2a2230"))))
-                keyboard(c, 960, 915, 1.5)
+                rr(c, -60, 812, W + 120, 320, 0, lg(0, 812, 0, H, (0, hx("#7a5c46")), (1, hx("#2a2230"))))
+                keyboard(c, 960, 872, 1.15)
                 for sx, h in ((-1, l), (1, r)):
-                    hand(c, 960 + h[0] * 1.42, 330 + h[1] * 1.46 + 16, 0, "rest", TON.skin, sx, 1.5)
+                    hand(c, 960 + h[0] * 1.42, 330 + h[1] * 1.46 + 10, 0, "rest", TON.skin, sx, 1.42)
             beam(g, 960, 980, 900, (.55, .82, 1), .3)
         return sh
 
@@ -234,7 +234,7 @@ def s_first(g, t, L, d):
 
     def j(g, t, lt, D):          # มุมต่ำ: ลุงยิ้มกว้าง คว้าช้อน
         bg(g, "way", 1.5, 1000, 380, True, 0, 3)
-        r = move(lt, (.5, 130, 440), (1.3, 150, 168), (9, 150, 168))
+        r = move(lt, (.3, 176, 330), (1.1, 150, 168), (9, 150, 168))
         fig(g, rp(CHOM, turn=.1, gx=.2, gy=.2, mood="smile"), 900, 380, 1.5, t, l=(-104, 360), r=r, hl="grip", hr="grip", head=.92, squash=1.06, talk=lt < D - .3, tilt=3 * sin(lt * 2.4),
             held=lambda c: (spoon(c, r[0], r[1] - 8, .12, 1.25), pinto(c, -76, 486, .62)), **YEL)
         hud(g, H1, F1)

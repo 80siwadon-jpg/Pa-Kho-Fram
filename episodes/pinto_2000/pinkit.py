@@ -692,8 +692,11 @@ def icon(c, i, x, y, k):
 
 def POST(g, t):
     h, cd = getattr(g, "hud", None), getattr(g, "card", None)
-    g.hud = g.card = None
+    tg = getattr(g, "tag", None)
+    g.hud = g.card = g.tag = None
     K.POST(g, t)
+    if tg:
+        _tag(g, *tg)
     if h:
         n, f, lt, new, solved = h
         c = g.c
@@ -729,4 +732,20 @@ def clue(g, lt, i, x, y, t0, ok=False):
             g.text(CLUES[i], 0, 24, 44, "kanit", (1, 1, 1, 1))
 
 
-tagc = PK.tagc
+
+
+def tagc(g, lt, name, role):
+    g.tag = (lt, name, role)
+
+
+def _tag(g, lt, name, role):
+    """ป้ายชื่อ · ชื่อที่มีสระล่าง (ลุง) เลื่อนลงไม่ให้ชิดขอบป้าย"""
+    k = S1(lt, .2, .4) * (1 - S1(lt, 3.6, .4))
+    if k < .01:
+        return
+    with g.alpha(k):
+        with g.at(56 - 40 * (1 - k), 118):
+            rr(g.c, -16, -6, 390, 128, 18, (.05, .04, .05, .8))
+            rr(g.c, 0, 6, 8, 104, 4, hx("#ffb84a"))
+            g.text(name, 28, 36 + 12 * any(q in name for q in "ุู"), 52, "kanit", (1, 1, 1, 1), anchor="l", stroke=5, stroke_color=(.02, .02, .05, .9))
+            g.text(role, 28, 92, 28, "kanitm", (1, .92, .8, 1), anchor="l", stroke=4, stroke_color=(.02, .02, .05, .9))
