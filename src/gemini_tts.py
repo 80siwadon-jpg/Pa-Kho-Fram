@@ -84,6 +84,28 @@ def tts_models(key):
     return sorted((n for n in names if "tts" in n and "lite" not in n), key=rank, reverse=True)
 
 
+def strip_tail_burst(pcm, sr=24000):
+    """Gemini แปะเสียงซ่า "ช็อต" ~.17 วิ ท้ายไฟล์ทุกครั้ง (เงียบแล้วมีเสียงแหลมจนจบไฟล์) -> ทำให้เงียบ"""
+    import numpy as np
+    x = np.frombuffer(pcm[:len(pcm) // 2 * 2], np.int16).copy()
+    k = sr // 100
+    if len(x) < 60 * k:
+        return pcm
+    y = x[-40 * k:] / 32768
+    e = np.sqrt((y.reshape(40, k) ** 2).mean(1))
+    b = 40
+    while b > 0 and e[max(0, b - 4):b].max() > .006:      # ถอยจนเจอช่องเงียบ >= 40ms ก่อนเสียงท้าย
+        b -= 1
+    z = y[b * k:]
+    if not 8 <= 40 - b <= 26:
+        return pcm
+    A = np.abs(np.fft.rfft(z * np.hanning(len(z))))
+    if (A * np.fft.rfftfreq(len(z), 1 / sr)).sum() / A.sum() < 3300:
+        return pcm
+    x[-(40 - b) * k:] = 0
+    return x.tobytes()
+
+
 def speak(text, models, voice_name, key, cache):
     """คืน (path ของ wav 24k, ชื่อโมเดลที่ใช้)"""
     for model in models:   # ไล่ตามลำดับที่ต้องการ: ใช้แคชของโมเดลนั้นถ้ามี ไม่งั้นขอใหม่ (ไม่ข้ามไปใช้แคชโมเดลอื่นก่อน)
@@ -134,7 +156,7 @@ def speak(text, models, voice_name, key, cache):
             w.setnchannels(1)
             w.setsampwidth(2)
             w.setframerate(SR_IN)
-            w.writeframes(pcm)
+            w.writeframes(strip_tail_burst(pcm))
         return p, model
     sys.exit("โควตาฟรีของทุกโมเดล TTS หมดแล้ววันนี้ — รอรีเซ็ต (ประมาณ 14:00 เวลาไทย) หรือเปิด billing")
 

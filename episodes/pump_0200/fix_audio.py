@@ -74,6 +74,7 @@ def main():
             else:                              # ครอสเฟดโดยไม่กินเวลา
                 pre = x[max(0, int(a * SR) - xf):int(a * SR)]
                 y[-xf:] = y[-xf:] * (1 - fi) + pre * fi; y = np.concatenate([y, s])
+        y[-int(.185 * SR):] = 0            # เสียง "ช็อต" ที่ Gemini แปะท้ายทุกไฟล์ (.17 วิ) — ความยาวคงเดิม
         y[-2 * xf:] *= np.linspace(1, 0, 2 * xf, dtype=np.float32)
         out.append(y); i += n
         if i < len(L):
@@ -94,3 +95,35 @@ def main():
 
 
 main()
+
+
+def clean():
+    """ปิดเสียงที่ไม่ใช่คำพูด: คลิกจิ๋วในช่องเงียบ และเสียงซ่าแหลม ("ช็อต") ที่ตามด้วยความเงียบ — ความยาวเท่าเดิม"""
+    x, sr = sf.read(f"{B}/narration.wav"); h = sr // 200; n = len(x) // h
+    fr = np.fft.rfftfreq(4 * h, 1 / sr); w = np.hanning(4 * h); p = np.concatenate([np.zeros(2 * h), x, np.zeros(4 * h)])
+    A = np.abs(np.fft.rfft(np.stack([p[i * h:i * h + 4 * h] * w for i in range(n)]), axis=1))
+    cen = (A * fr).sum(1) / (A.sum(1) + 1e-9); low = np.sqrt((A[:, (fr > 80) & (fr < 1200)] ** 2).sum(1)) / np.sqrt((A ** 2).sum(1) + 1e-12)
+    e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1)); on = e > .0035
+    R, i = [], 0
+    while i < n:
+        j = i
+        while j < n and on[j] == on[i]: j += 1
+        if on[i]: R.append([i, j])
+        i = j
+    for k, (a, b) in enumerate(R):
+        u = a - (R[k - 1][1] if k else 0); v = (R[k + 1][0] if k + 1 < len(R) else n) - b
+        why = None
+        if b - a <= 10 and u >= 8 and v >= 12 and e[a:b].max() < .03: why = "คลิก"
+        else:
+            c = b                                    # หางซ่าท้ายช่วงก่อนเงียบ
+            while c > a and (cen[c - 1] > 3600 and low[c - 1] < .66 or e[c - 1] < .006): c -= 1
+            if v >= 16 and b - c >= 8 and e[c:b].max() > .012: a, why = c, "ซ่า"
+        if why:
+            print(why, round(a * .005, 2), round(b * .005, 2), "ดัง", round(e[a:b].max(), 3), "cen", int(cen[a:b].mean()), "เงียบ", u * .005, v * .005)
+            s, z = max(0, a * h - h), min(len(x), b * h + 2 * h); f = 2 * h
+            g = np.zeros(z - s); g[:f] = np.linspace(1, 0, f) if why == "ซ่า" else 0
+            x[s:z] *= g
+    sf.write(f"{B}/narration.wav", x, sr, subtype="PCM_16")
+
+
+clean()
