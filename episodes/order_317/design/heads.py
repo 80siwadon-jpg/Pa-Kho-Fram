@@ -45,6 +45,12 @@ class Who:
     mood: str = "calm"
     ghost: bool = False
     wide: float = 1.0
+    turn: float = 0.0     # หันหน้า -1..1
+    blink: float = 0.0
+    talk: float = 0.0
+    gx: float = 0.0       # มองซ้าย/ขวา -1..1
+    gy: float = 0.0
+    stache: bool = False
     lip: tuple = field(default_factory=lambda: hx("#a8564a"))
 
 
@@ -111,11 +117,15 @@ def lock(c, x0, y0, x1, y1, wd, bend, col, hi, line):
 def eye(c, sx, st, w):
     """ตาละเอียด: ตาขาวมีเงาเปลือกตา ม่านตาไล่สี ขนตาเรียว ชั้นตา"""
     s = st.eye * (.9 if w.age > .5 else 1.0)
-    ex, ey = sx * st.face_w * .46, 8
+    if w.mood in ("shock", "shout"):
+        s *= 1.12
+    far = 1 - .16 * max(0, sx * w.turn)          # ตาข้างที่หันหนีแคบลง
+    ex, ey = sx * st.face_w * .46 + w.turn * 20, 8
     ew, eh = 25 * s, (17 if w.mood != "sad" else 14) * s
+    eh0, eh = eh, eh * max(.02, 1 - w.blink)
     c.save()
-    c.translate(ex, ey)
-    c.scale(sx, 1)   # +x = หางตา
+    c.translate(ex, ey + 5 * w.blink)
+    c.scale(sx * far, 1)   # +x = หางตา
     tilt = -3 if w.fem else -1
     path(c, [(-ew, 5), (-ew * .5, -eh * 1.15, ew * .45, -eh * 1.2, ew, tilt), (ew * .6, eh * .85, -ew * .5, eh * .95, -ew, 5)])
     c.close_path()
@@ -123,9 +133,9 @@ def eye(c, sx, st, w):
     c.fill_preserve()
     c.save()
     c.clip()
-    ir = eh * 1.02
+    ir = eh0 * 1.02
     c.save()
-    c.translate(sx * 1.5, -1)
+    c.translate(sx * (1.5 + w.gx * 9), -1 + w.gy * 7)
     c.scale(.86, 1)
     c.set_source(lg(0, -ir, 0, ir, (0, mul(w.iris, .28)), (.45, mul(w.iris, .75)), (1, mul(w.iris, 1.55))))
     c.arc(0, 0, ir, 0, 7)
@@ -142,9 +152,9 @@ def eye(c, sx, st, w):
     c.paint()
     c.restore()
     c.new_path()
-    for px, py, r, a in ((-sx * eh * .32, -eh * .36, .3, 1), (sx * eh * .34, eh * .38, .15, .8)):
+    for px, py, r, a in () if w.blink > .55 else ((sx * (w.gx * 8 - eh0 * .32), w.gy * 6 - eh0 * .36, .3, 1), (sx * (w.gx * 8 + eh0 * .34), w.gy * 6 + eh0 * .38, .15, .8)):
         c.set_source_rgba(1, 1, 1, a * (.55 if w.ghost else 1))
-        c.arc(px, py, eh * r, 0, 7)
+        c.arc(px, py, eh0 * r, 0, 7)
         c.fill()
     lash = mix(w.hair, (.06, .04, .05, 1), .75)
     k = 7.5 if w.fem else 5
@@ -169,9 +179,9 @@ def eye(c, sx, st, w):
         path(c, [(-ew * .6, eh * 1.6), (0, eh * 2.1, ew * .4, eh * 2, ew * .8, eh * 1.4)])
         c.stroke()
     # คิ้วเรียว
-    by = -eh * 2.15 - 5
+    by = -eh0 * 2.15 - 5 - 5 * w.blink
     tk = (4.5 if w.fem else 8) * (.8 if w.age > .5 else 1)
-    q = {"sad": -9, "worry": -7, "calm": 1, "smile": 0, "bossy": 7}[w.mood]
+    q = {"sad": -9, "worry": -7, "calm": 1, "smile": 0, "bossy": 7, "angry": 11, "shock": -5, "shout": 6}[w.mood]
     path(c, [(-ew * .95, by + q + 2), (-ew * .2, by - 7 + q * .5, ew * .6, by - 9, ew * 1.2, by + 4),
              (ew * .6, by - 9 + tk * .7, -ew * .2, by - 7 + tk + q * .5, -ew * .95, by + tk + q + 1)])
     c.set_source_rgba(*mix(w.hair, w.skin, .12))
@@ -338,9 +348,15 @@ def bust(c, st, w):
     c.set_line_join(cairo.LINE_JOIN_ROUND)
     hair_back(c, st, w)
     clothes(c, st, w)
+    head(c, st, w)
+
+
+def head(c, st, w):
     fw = st.face_w * w.wide
     skl = mul(w.skin, .42, (1, .78, .74))
     for sx in (-1, 1):   # หู
+        if sx * w.turn > .45:
+            continue
         path(c, [(sx * fw * .96, -12), (sx * fw * 1.22, -30, sx * fw * 1.2, 34, sx * fw * .95, 40)])
         c.set_source_rgba(*mul(w.skin, .9))
         c.fill_preserve()
@@ -379,34 +395,74 @@ def bust(c, st, w):
     # จมูก
     n = st.nose
     ny = 54
+    c.save()
+    c.translate(w.turn * 27, 0)
     c.set_source_rgba(*shc[:3], .75)
     path(c, [(2, 20), (8 * n, 38, 13 * n, 48, 11 * n, ny), (6 * n, ny + 5, 0, ny + 4, -5 * n, ny + 1), (2, ny - 4, 5, 40, 2, 20)])
     c.fill()
     c.set_source_rgba(1, 1, 1, .38)
     c.arc(-2, ny - 7, 3.2 * n, 0, 7)
     c.fill()
+    c.restore()
     # ปาก
+    c.save()
+    c.translate(w.turn * 21, 0)
     my, mw = 82, (17 if w.fem else 21)
-    up = {"smile": 7, "calm": 2, "bossy": 5, "sad": -4, "worry": -3}[w.mood]
-    path(c, [(-mw, my - up * .5), (-mw * .4, my + up - 3, -4, my - 3, 0, my - 1), (4, my - 3, mw * .4, my + up - 3, mw, my - up * .5),
-             (mw * .5, my + 9 + up * .7, -mw * .5, my + 9 + up * .7, -mw, my - up * .5)])
-    c.set_source_rgba(*w.lip[:3], .85 if w.fem else .5)
-    c.fill()
-    c.set_source_rgba(*mul(w.lip, .42))
-    c.set_line_width(2.2)
-    c.set_line_cap(cairo.LINE_CAP_ROUND)
-    path(c, [(-mw - 2, my - up * .6), (-mw * .4, my + up, mw * .4, my + up, mw + 2, my - up * .6)])
-    c.stroke()
-    c.set_source_rgba(1, 1, 1, .3)
-    c.arc(-3, my + 6 + up * .4, 2.4, 0, 7)
-    c.fill()
+    up = {"smile": 7, "calm": 2, "bossy": 5, "sad": -4, "worry": -3, "angry": -4, "shock": -2, "shout": 2}[w.mood]
+    op = max(w.talk, {"shock": .55, "shout": .8}.get(w.mood, 0))
+    if op > .06:
+        ow, oh = mw * (.62 + .3 * op), 4 + 17 * op
+        path(c, [(-ow, my), (-ow, my - oh * .55, ow, my - oh * .55, ow, my), (ow * .9, my + oh * 1.25, -ow * .9, my + oh * 1.25, -ow, my)])
+        c.close_path()
+        c.set_source_rgba(.28, .07, .09, 1)
+        c.fill_preserve()
+        c.save()
+        c.clip()
+        c.set_source_rgba(.82, .38, .38, 1)
+        c.save()
+        c.translate(0, my + oh * .95)
+        c.scale(1, .5)
+        c.arc(0, 0, ow * .8, 0, 7)
+        c.restore()
+        c.fill()
+        c.set_source_rgba(.97, .95, .93, 1)
+        c.rectangle(-ow * .7, my - oh * .6, ow * 1.4, oh * .32)
+        c.fill()
+        c.restore()
+        c.new_path()
+        c.set_source_rgba(*mul(w.lip, .8))
+        c.set_line_width(2.4)
+        path(c, [(-ow, my), (-ow, my - oh * .55, ow, my - oh * .55, ow, my), (ow * .9, my + oh * 1.25, -ow * .9, my + oh * 1.25, -ow, my)])
+        c.stroke()
+    else:
+        path(c, [(-mw, my - up * .5), (-mw * .4, my + up - 3, -4, my - 3, 0, my - 1), (4, my - 3, mw * .4, my + up - 3, mw, my - up * .5),
+                 (mw * .5, my + 9 + up * .7, -mw * .5, my + 9 + up * .7, -mw, my - up * .5)])
+        c.set_source_rgba(*w.lip[:3], .85 if w.fem else .5)
+        c.fill()
+        c.set_source_rgba(*mul(w.lip, .42))
+        c.set_line_width(2.2)
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        path(c, [(-mw - 2, my - up * .6), (-mw * .4, my + up, mw * .4, my + up, mw + 2, my - up * .6)])
+        c.stroke()
+        c.set_source_rgba(1, 1, 1, .3)
+        c.arc(-3, my + 6 + up * .4, 2.4, 0, 7)
+        c.fill()
+    if w.stache:
+        c.set_source_rgba(*w.hair)
+        for sx in (-1, 1):
+            path(c, [(0, 64), (sx * 14, 58, sx * 30, 66, sx * 36, 80), (sx * 24, 76, sx * 10, 78, 0, 72)])
+            c.fill()
     if w.age > .5:
         c.set_source_rgba(*mul(w.skin, .68))
         c.set_line_width(1.8)
         for sx in (-1, 1):
             path(c, [(sx * 20, 56), (sx * 34, 66, sx * 36, 76, sx * 34, 88)])
             c.stroke()
+    c.restore()
+    c.save()
+    c.translate(w.turn * 7, 0)
     hair_front(c, st, w)
+    c.restore()
 
 
 def render(st, w, sc, W, H, x, y, rim=((1, .75, .45), (-7, -3)), rim2=((.35, .7, 1), (7, -2)), rk=.9):
